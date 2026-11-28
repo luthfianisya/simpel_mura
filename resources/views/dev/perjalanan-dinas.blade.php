@@ -119,12 +119,7 @@
                         <h5 class="modal-title mb-0">Preview Dokumen</h5>
                         <small class="text-muted" id="preview-dev-sub"></small>
                     </div>
-                    <div class="d-flex align-items-center gap-2 ms-auto">
-                        <button type="button" class="btn btn-primary" id="preview-dev-aksi" title="Unduh dokumen sebagai PDF atau Word">
-                            <i class="ti ti-file-export me-1"></i> Export
-                        </button>
-                        <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="px-4 py-2 border-bottom">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -151,6 +146,9 @@
                             </div>
                             <ul class="nav nav-pills mb-0" id="preview-dev-tabs" role="tablist"></ul>
                         </div>
+                        <button type="button" class="btn btn-primary" id="preview-dev-aksi" title="Unduh dokumen sebagai PDF atau Word">
+                            <i class="ti ti-file-export me-1"></i> Export
+                        </button>
                     </div>
                 </div>
                 <div class="modal-body">

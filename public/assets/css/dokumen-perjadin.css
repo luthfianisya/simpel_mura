@@ -322,10 +322,15 @@
     margin-top: 1rem;
 }
 
+/* Nomor halaman Laporan ("- 2 -") diperlakukan seperti header: ditarik ke area margin atas
+   (margin-top negatif), dan tinggi + margin-nya saling meniadakan (-2rem + 1.2rem + .8rem = 0)
+   sehingga isi halaman tetap mulai di posisi paling atas, sejajar judul di halaman 1. */
 .dokumen-preview .dokumen-page-num {
     text-align: center;
     font-size: 0.75rem;
-    margin-bottom: 1rem;
+    height: 1.2rem;
+    line-height: 1.2rem;
+    margin: -2rem 0 0.8rem;
 }
 
 .dokumen-preview table.dokumentasi-grid {

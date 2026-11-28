@@ -872,10 +872,13 @@
         if (data.no_spd) {
             dasarItems.push('SPD Nomor ' + esc(data.no_spd) + '<br>tanggal ' + fmtTanggalPanjang(data.tanggal_spd));
         }
-        const dasar = '<table class="dokumen-table">' + dasarItems.map(function (isi, i) {
-            return '<tr><td style="width:1.5em;padding-left:0;padding-right:0;">' + (i + 1) + '.</td>'
-                + '<td style="padding-left:0;">' + isi + '</td></tr>';
-        }).join('') + '</table>';
+        // Hanya Surat Tugas: tanpa nomor. Ada SPD juga: bernomor 1. 2. (tanggal tetap di baris bawah).
+        const dasar = dasarItems.length === 1
+            ? '<div style="text-align:justify;">' + dasarItems[0] + '</div>'
+            : '<table class="dokumen-table">' + dasarItems.map(function (isi, i) {
+                return '<tr><td style="width:1.5em;padding-left:0;padding-right:0;">' + (i + 1) + '.</td>'
+                    + '<td style="padding-left:0; text-align:justify;">' + isi + '</td></tr>';
+            }).join('') + '</table>';
 
         // Tindak Lanjut: satu poin per baris di textarea input -> daftar bernomor. Baris
         // kosong (Enter tanpa teks) di antara poin dipertahankan sebagai jarak tanpa nomor;
@@ -947,9 +950,9 @@
                         <tr><td>Jabatan</td><td>: ${esc(pelaksana.jabatan) || '-'}</td></tr>
                     </table>
                 </td></tr>
-                <tr><td style="vertical-align:top;">II.</td><td style="vertical-align:top; white-space:nowrap;">Dasar Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top;">${dasar}</td></tr>
+                <tr><td style="vertical-align:top;">II.</td><td style="vertical-align:top; white-space:nowrap;">Dasar Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${dasar}</td></tr>
                 <tr><td style="vertical-align:top;">III.</td><td style="vertical-align:top; white-space:nowrap;">Tujuan Perjalanan Dinas</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${teks(data.perihal) || '...........................'}</td></tr>
-                <tr><td style="vertical-align:top;">IV.</td><td style="vertical-align:top; white-space:nowrap;">Daerah Tujuan/Instansi</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top;">${data.desa_tujuan ? esc(data.desa_tujuan) + (data.kabupaten_tujuan ? ', ' + esc(data.kabupaten_tujuan) : '') : (esc(data.kabupaten_tujuan) || '...........................')}</td></tr>
+                <tr><td style="vertical-align:top;">IV.</td><td style="vertical-align:top; white-space:nowrap;">Daerah Tujuan/Instansi</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${data.desa_tujuan ? esc(data.desa_tujuan) + (data.kabupaten_tujuan ? ', ' + esc(data.kabupaten_tujuan) : '') : (esc(data.kabupaten_tujuan) || '...........................')}</td></tr>
                 <tr><td style="vertical-align:top;">V.</td><td style="vertical-align:top; white-space:nowrap;">Waktu Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top;">${fmtRentangTanggal(data.tanggal_mulai, data.tanggal_selesai)}</td></tr>
             </table>
             </div>

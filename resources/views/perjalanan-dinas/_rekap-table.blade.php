@@ -319,12 +319,7 @@
                     <h5 class="modal-title mb-0" id="modal-dokumen-title">Dokumen Perjalanan Dinas</h5>
                     <small class="text-muted" id="modal-dokumen-sub"></small>
                 </div>
-                <div class="d-flex align-items-center gap-2 ms-auto">
-                    <button type="button" class="btn btn-primary" id="btn-export-pdf" title="Unduh dokumen sebagai PDF atau Word">
-                        <i class="ti ti-file-export me-1"></i> Export
-                    </button>
-                    <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="px-4 py-2 border-bottom">
                 <div class="d-flex align-items-center flex-wrap gap-2">
@@ -347,6 +342,9 @@
                         </div>
                     </div>
                     <ul class="nav nav-pills mb-0" id="dokumen-tabs" role="tablist"></ul>
+                    <button type="button" class="btn btn-primary ms-auto" id="btn-export-pdf" title="Unduh dokumen sebagai PDF atau Word">
+                        <i class="ti ti-file-export me-1"></i> Export
+                    </button>
                 </div>
             </div>
             <div class="modal-body">

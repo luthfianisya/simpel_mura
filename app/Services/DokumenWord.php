@@ -612,12 +612,16 @@ class DokumenWord
         $t->addCell($w[1])->addText('Dasar Pelaksanaan', [], $p);
         $t->addCell($w[2])->addText(':', [], $p);
         $c = $t->addCell($w[3]);
+        // Hanya Surat Tugas: tanpa nomor. Ada SPD juga: bernomor 1. 2. (tanggal tetap di baris bawah).
         foreach ($dasar as $i => $isi) {
-            $this->teksBaris($c, ($i + 1) . ".\t" . $isi, [], ['indentation' => ['left' => 300, 'hanging' => 300], 'spaceAfter' => $i === count($dasar) - 1 ? 100 : 0]);
+            $akhir = ['spaceAfter' => $i === count($dasar) - 1 ? 100 : 0, 'alignment' => Jc::BOTH];
+            count($dasar) === 1
+                ? $this->teksBaris($c, $isi, [], $akhir)
+                : $this->teksBaris($c, ($i + 1) . ".\t" . $isi, [], ['indentation' => ['left' => 300, 'hanging' => 300]] + $akhir);
         }
 
         $tujuan = $d['desa_tujuan'] ? $d['desa_tujuan'] . ($d['kabupaten_tujuan'] ? ', ' . $d['kabupaten_tujuan'] : '') : ($d['kabupaten_tujuan'] ?: '...........................');
-        foreach ([['III.', 'Tujuan Perjalanan Dinas', $d['perihal'] ?: '...........................', true], ['IV.', 'Daerah Tujuan/Instansi', $tujuan, false], ['V.', 'Waktu Pelaksanaan', $this->rentangTanggal($d['tanggal_mulai'], $d['tanggal_selesai']), false]] as [$no, $label, $isi, $rata]) {
+        foreach ([['III.', 'Tujuan Perjalanan Dinas', $d['perihal'] ?: '...........................', true], ['IV.', 'Daerah Tujuan/Instansi', $tujuan, true], ['V.', 'Waktu Pelaksanaan', $this->rentangTanggal($d['tanggal_mulai'], $d['tanggal_selesai']), false]] as [$no, $label, $isi, $rata]) {
             $t->addRow();
             $t->addCell($w[0])->addText($no, [], $p);
             $t->addCell($w[1])->addText($label, [], $p);
