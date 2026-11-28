@@ -308,7 +308,7 @@
                             <li>Keputusan Presiden RI No. 72 Tahun 2004 tentang Pedoman Pelaksanaan APBN;</li>
                             <li>Keputusan Presiden Nomor 1 Tahun 2025 tentang Badan Pusat Statistik;</li>
                             <li>Keputusan Presiden RI No. 103 Tahun 2001 tentang Kedudukan, Tugas, Fungsi, Kewenangan, Susunan Organisasi dan Tata Cara Kerja Pemerintah Non Departemen;</li>
-                            <li>Peraturan Menteri Keuangan No. 2110/PMK.05/2022 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap (Berita Negara Republik Indonesia Tahun 2011 Nomor 678);</li>
+                            <li>PMK Nomor 210/PMK.05/2022 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap (Berita Negara Republik Indonesia Tahun 2011 Nomor 678);</li>
                             <li>Peraturan Kepala Badan Pusat Statistik No. 103 tahun 2014 tentang pelaksanaan Perjalanan dinas jabatan di lingkungan Badan Pusat Statistik;</li>
                             <li>Semua biaya yang timbul dengan diterbitkannya Surat Tugas ini dibebankan kepada DIPA BPS Kabupaten Murung Raya TA ${tahun}.</li>
                         </ol>
@@ -352,7 +352,10 @@
         // Font dipasang langsung di tiap sel tabel: Word tidak meneruskan font dari div
         // pembungkus ke dalam sel tabel saat membuka hasil export .doc.
         const fontSpd = "font-family:'Bookman Old Style', serif;";
-        const gayaSel = fontSpd + ' font-size:11pt;';
+        // Padding sel & spasi baris dirapatkan (bawaan tabel 0,35rem & 1,5) supaya SPD selalu
+        // muat 1 lembar F4 dengan margin cetak 15 mm — ±25 baris, jadi selisih kecil per baris
+        // cukup berarti.
+        const gayaSel = fontSpd + ' font-size:11pt; line-height:1.3; padding-top:2px; padding-bottom:2px;';
         // Sub-baris satu nomor (3a-c, 6a-b, 7a-c, 9) tanpa garis pemisah di antaranya.
         const selAtas = gayaSel + ' border-bottom:none;';
         const selTengah = gayaSel + ' border-top:none; border-bottom:none;';
@@ -397,15 +400,15 @@
                     <tr><td style="${selBawah}">b. Program/Kegiatan/Output/MAK</td><td style="${selBawah}" colspan="2">${esc(data.pembebanan) || '...'}</td></tr>
                     <tr><td style="${gayaSel}">10</td><td style="${gayaSel}">Keterangan Lain-Lain</td><td style="${gayaSel}" colspan="2">Surat Tugas Nomor ${esc(data.no_surat_tugas) || '...'}<br>tanggal ${fmtTanggalPanjang(data.tanggal_surat_tugas)}</td></tr>
             </table>
-            <div class="ttd-block">
+            <!-- Jarak blok tanda tangan sedikit dirapatkan (margin atas 1,25rem, tanpa baris
+                 kosong ekstra) supaya SPD selalu muat 1 lembar; ruang tanda tangan tetap ±2 cm. -->
+            <div class="ttd-block" style="margin-top:1.25rem;">
                 <div style="text-align:left;">
                     <div>Dikeluarkan di : Puruk Cahu</div>
                     <div>Pada Tanggal &nbsp;&nbsp;: ${fmtTanggalPanjang(data.tanggal_spd)}</div>
                 </div>
-                <br>
-                <div>Pejabat Pembuat Komitmen,</div>
-                <div>&nbsp;</div>
-                <div class="mt-5 fw-bold text-decoration-underline">${esc(ppk.nama) || '(...........................)'}</div>
+                <div style="margin-top:0.6rem;">Pejabat Pembuat Komitmen,</div>
+                <div class="fw-bold text-decoration-underline" style="margin-top:4.5rem;">${esc(ppk.nama) || '(...........................)'}</div>
                 <div>NIP. ${esc(fmtNip(ppk.nip))}</div>
             </div>
             </div>
@@ -486,19 +489,20 @@
                         </div>
                     </td>
                 </tr>
-                <tr><td colspan="6" class="text-center fw-bold" style="border-top:1px solid #000; border-bottom:none; padding-top:2px; padding-bottom:2px;">PERHITUNGAN SPD RAMPUNG</td></tr>
+                <tr><td colspan="6" class="text-center fw-bold" style="border-top:1px solid #000; border-bottom:none; padding-top:1.5em; padding-bottom:2px;">PERHITUNGAN SPD RAMPUNG</td></tr>
+                <!-- padding-top judul & padding-bottom baris ini = 1 baris kosong di atas judul dan di bawah "Sisa kurang / lebih". -->
                 <tr>
-                    <td colspan="3" style="border-right:none; border-top:none; border-bottom:none;">
+                    <td colspan="3" style="border-right:none; border-top:none; border-bottom:none; padding-bottom:1.5em;">
                         <span style="display:inline-block; width:170px;">Ditetapkan sejumlah</span>:<br>
                         <span style="display:inline-block; width:170px;">Yang telah dibayar semula</span>:<br>
                         <span style="display:inline-block; width:170px;">Sisa kurang / lebih</span>:
                     </td>
-                    <td class="text-end" style="border-left:none; border-right:none; border-top:none; border-bottom:none;">
+                    <td class="text-end" style="border-left:none; border-right:none; border-top:none; border-bottom:none; padding-bottom:1.5em;">
                         ${fmtRupiah(total)}<br>
                         Rp. 0,-<br>
                         <span style="display:block; border-top:1px solid #000; padding-top:2px;">${fmtRupiah(total)}</span>
                     </td>
-                    <td colspan="2" style="border-left:none; border-top:none; border-bottom:none;"></td>
+                    <td colspan="2" style="border-left:none; border-top:none; border-bottom:none; padding-bottom:1.5em;"></td>
                 </tr>
                 <tr>
                     <td colspan="3" style="border-top:1px solid #000; border-right:none;"></td>
@@ -774,7 +778,7 @@
                     <li>Telah terjadi keterlambatan mengajukan hak tagihan kepada Pejabat Pembuat Komitmen (PPK) BPS Kabupaten Murung Raya atas pelaksanaan perjalanan dinas ${teks(data.perihal) || '...........................'} yang telah selesai dilaksanakan pada tanggal ${fmtRentangTanggal(data.tanggal_mulai, data.tanggal_selesai)}.<br>
                     Berdasarkan Surat Tugas Nomor: ${noSt} tanggal ${tglSt}${data.no_spd ? '<br>Berdasarkan SPD Nomor: ' + noSpd + ' tanggal ' + tglSpd : ''}</li>
                     <li>Keterlambatan mengajukan hak tagihan disebabkan oleh ${teks(keterangan) || '...........................'}</li>
-                    <li>Selanjutnya saya tidak akan mengalami keterlambatan kembali dalam pengajuan hak tagihan sesuai dengan batas waktu pengajuan hak tagihan kepada Negara yang diatur dalam PMK Nomor 190/PMK.05/2012 tentang Tata Cara Pembayaran dalam Rangka Pelaksanaan Anggaran Pendapatan dan Belanja Negara.</li>
+                    <li>Selanjutnya saya tidak akan mengalami keterlambatan kembali dalam pengajuan hak tagihan sesuai dengan batas waktu pengajuan hak tagihan kepada Negara yang diatur dalam PMK Nomor 210/PMK.05/2022 tentang Tata Cara Pembayaran dalam Rangka Pelaksanaan Anggaran Pendapatan dan Belanja Negara.</li>
                 </ol>
                 <p>Demikian pernyataan ini dibuat dengan sebenar-benarnya.</p>
                 <div class="ttd-block">
@@ -1654,6 +1658,20 @@
         });
     }
 
+    // Urutan tab pratinjau dokumen: urutan kelengkapan dibaca dari KANAN ke kiri — Kuitansi
+    // paling kanan, Surat Tugas paling kiri (Surat Tugas, SPD, Laporan, Pernyataan,
+    // Pengeluaran Riil, Rincian Biaya, Kuitansi). docs = { key: {...} } -> objek baru terurut.
+    function urutkanTabDokumen(docs) {
+        const urutan = ['surat-tugas'].concat(URUTAN_BERKAS.slice().reverse());
+        const keys = Object.keys(docs).sort(function (a, b) {
+            const ia = urutan.indexOf(a), ib = urutan.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        const hasil = {};
+        keys.forEach(function (k) { hasil[k] = docs[k]; });
+        return hasil;
+    }
+
     // Popup pilih dokumen yang mau diekspor + jenis file (PDF/Word) + cara unduhnya (file
     // terpisah / digabung). docs = { key: { label, html } }. Surat Tugas tidak ditawarkan.
     // opsi.word = { bisa: bool, catatan: 'teks keterangan' } — Word dibuat server dari data
@@ -1932,6 +1950,7 @@
         exportWord: exportWord,
         exportGabunganPdfHd: exportGabunganPdfHd,
         dokumenUntukCetak: dokumenUntukCetak,
+        urutkanTabDokumen: urutkanTabDokumen,
         buatPdfGabunganHd: buatPdfGabunganHd,
     };
 })(window);

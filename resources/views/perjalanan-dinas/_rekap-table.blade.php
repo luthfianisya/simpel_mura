@@ -689,6 +689,7 @@
                 currentDocs['kuitansi'] = { label: 'Kuitansi', html: DokumenPerjadin.renderKuitansi(data) };
                 currentDocs['pernyataan'] = { label: 'Pernyataan', html: DokumenPerjadin.renderPernyataan(data) };
                 currentDocs['laporan'] = { label: 'Laporan', html: DokumenPerjadin.renderLaporan(data) };
+                currentDocs = DokumenPerjadin.urutkanTabDokumen(currentDocs);
 
                 document.getElementById('modal-dokumen-sub').textContent =
                     ((data.pelaksana && data.pelaksana.nama) || '-') + (data.no_surat_tugas ? ' · ' + data.no_surat_tugas : '');

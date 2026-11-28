@@ -210,6 +210,7 @@
                 docs.kuitansi = { label: 'Kuitansi', html: D.renderKuitansi(data) };
                 docs.pernyataan = { label: 'Pernyataan', html: D.renderPernyataan(data) };
                 docs.laporan = { label: 'Laporan', html: D.renderLaporan(data) };
+                docs = D.urutkanTabDokumen(docs);
             }
 
             function itemPdf(keys) {

@@ -155,7 +155,7 @@ class DokumenWord
             'Keputusan Presiden RI No. 72 Tahun 2004 tentang Pedoman Pelaksanaan APBN;',
             'Keputusan Presiden Nomor 1 Tahun 2025 tentang Badan Pusat Statistik;',
             'Keputusan Presiden RI No. 103 Tahun 2001 tentang Kedudukan, Tugas, Fungsi, Kewenangan, Susunan Organisasi dan Tata Cara Kerja Pemerintah Non Departemen;',
-            'Peraturan Menteri Keuangan No. 2110/PMK.05/2022 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap (Berita Negara Republik Indonesia Tahun 2011 Nomor 678);',
+            'PMK Nomor 210/PMK.05/2022 tentang Perjalanan Dinas Dalam Negeri Bagi Pejabat Negara, Pegawai Negeri, dan Pegawai Tidak Tetap (Berita Negara Republik Indonesia Tahun 2011 Nomor 678);',
             'Peraturan Kepala Badan Pusat Statistik No. 103 tahun 2014 tentang pelaksanaan Perjalanan dinas jabatan di lingkungan Badan Pusat Statistik;',
             "Semua biaya yang timbul dengan diterbitkannya Surat Tugas ini dibebankan kepada DIPA BPS Kabupaten Murung Raya TA {$tahun}.",
         ];
@@ -342,12 +342,14 @@ class DokumenWord
         $c = $this->sel($t, $kanan, 'R', ['gridSpan' => 3]);
         $this->blokTtd($c, ['', '', 'Yang Menerima,', ''], $pelaksana['nama'] ?? '', $pelaksana['nip'] ?? '', $f, ['indentation' => ['left' => (int) ($kanan * 0.4)]]);
         $t->addRow();
-        $this->sel($t, $this->lebar, 'TLR', ['gridSpan' => 6])->addText('PERHITUNGAN SPD RAMPUNG', $f + ['bold' => true], ['alignment' => Jc::CENTER, 'spaceBefore' => 120, 'spaceAfter' => 60]);
+        // spaceBefore 340 judul & spaceAfter 220 baris "Sisa" = 1 baris kosong di atas judul dan di bawah "Sisa kurang / lebih".
+        $this->sel($t, $this->lebar, 'TLR', ['gridSpan' => 6])->addText('PERHITUNGAN SPD RAMPUNG', $f + ['bold' => true], ['alignment' => Jc::CENTER, 'spaceBefore' => 340, 'spaceAfter' => 60]);
         foreach ([['Ditetapkan sejumlah', $this->rupiah($total), false], ['Yang telah dibayar semula', 'Rp. 0,-', false], ['Sisa kurang / lebih', $this->rupiah($total), true]] as [$label, $nilai, $garis]) {
             $t->addRow();
+            $sesudah = $garis ? ['spaceAfter' => 220] : [];
             $this->sel($t, $w[0], 'L');
-            $this->sel($t, $w[1] + $w[2], '', ['gridSpan' => 2])->addText($label . "\t:", $f, ['tabs' => [new \PhpOffice\PhpWord\Style\Tab('left', $w[1] + $w[2] - 200)]]);
-            $this->sel($t, $w[3], $garis ? 'T' : '')->addText($nilai, $f, ['alignment' => Jc::END]);
+            $this->sel($t, $w[1] + $w[2], '', ['gridSpan' => 2])->addText($label . "\t:", $f, ['tabs' => [new \PhpOffice\PhpWord\Style\Tab('left', $w[1] + $w[2] - 200)]] + $sesudah);
+            $this->sel($t, $w[3], $garis ? 'T' : '')->addText($nilai, $f, ['alignment' => Jc::END] + $sesudah);
             $this->sel($t, $w[4] + $w[5], 'R', ['gridSpan' => 2]);
         }
         $t->addRow(null, ['cantSplit' => true]);
@@ -558,7 +560,7 @@ class DokumenWord
                     . ($d['perihal'] ?: '...........................') . ' yang telah selesai dilaksanakan pada tanggal ' . $this->rentangTanggal($d['tanggal_mulai'], $d['tanggal_selesai'])
                     . ".\nBerdasarkan Surat Tugas Nomor: {$noSt} tanggal {$tglSt}" . ($d['no_spd'] ? "\nBerdasarkan SPD Nomor: {$noSpd} tanggal {$tglSpd}" : ''), [], $butir);
                 $this->teksBaris($s, "2.\tKeterlambatan mengajukan hak tagihan disebabkan oleh " . ($keterangan ?: '...........................'), [], $butir);
-                $this->teksBaris($s, "3.\tSelanjutnya saya tidak akan mengalami keterlambatan kembali dalam pengajuan hak tagihan sesuai dengan batas waktu pengajuan hak tagihan kepada Negara yang diatur dalam PMK Nomor 190/PMK.05/2012 tentang Tata Cara Pembayaran dalam Rangka Pelaksanaan Anggaran Pendapatan dan Belanja Negara.", [], $butir);
+                $this->teksBaris($s, "3.\tSelanjutnya saya tidak akan mengalami keterlambatan kembali dalam pengajuan hak tagihan sesuai dengan batas waktu pengajuan hak tagihan kepada Negara yang diatur dalam PMK Nomor 210/PMK.05/2022 tentang Tata Cara Pembayaran dalam Rangka Pelaksanaan Anggaran Pendapatan dan Belanja Negara.", [], $butir);
                 $s->addText('Demikian pernyataan ini dibuat dengan sebenar-benarnya.', [], $para);
                 $penutup = 'Yang menyatakan,';
             }

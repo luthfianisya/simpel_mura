@@ -32,19 +32,20 @@ Pegawai cukup mengisi formulir bertahap (wizard). SIMPEL langsung menampilkan pr
 |---|---|
 | **Dashboard** | Ringkasan jumlah perjadin per jenis dan posisi SPJ (PPK, PPSPM, Bendahara, Dikembalikan, Belum Diproses). |
 | **Perjalanan Dinas Saya** | Daftar perjadin yang diajukan user yang sedang login. |
-| **Semua Perjalanan Dinas** | Rekap seluruh perjadin, dengan modal Lihat dokumen (pratinjau, Print, Export PDF/Word), Copy sebagai draft, import Excel massal. |
+| **Semua Perjalanan Dinas** | Rekap seluruh perjadin, dengan modal **Lihat dokumen** (penampil PDF per dokumen, Custom Preview, Export PDF/Word), Copy sebagai draft, import Excel massal. |
 | **Monitoring SPJ** | Pelacakan berkas SPJ: posisi, tanggal periksa PPK, SPP/SPM/SP2D, cara & status pembayaran, pengelompokan **GUP**, dan **Rincian Non-Perjadin** (input manual/import Excel tim keuangan). |
 | **Rate Transport dan Akomodasi** | Tarif resmi (SK KPA) transport dalam kota dan akomodasi per kecamatan, plus dokumen pendukung yang bisa diunduh. Dipakai sebagai rekomendasi & peringatan di wizard. |
 | **Manajemen Pengguna** *(admin)* | Kelola data **Pegawai**, **Mitra**, dan **Akun** login (termasuk import Excel, reset password, aktif/nonaktif, edit/hapus massal). Pegawai bisa diberi *peran pejabat* (Kepala Satker, PPK, PPSPM, Bendahara) yang otomatis mengisi penandatangan dokumen. |
 | **Kelola Wilayah** *(admin)* | Daftar kabupaten/kota se-Indonesia dan desa/kelurahan se-Murung Raya (per kecamatan). Desa yang sering dipilih tampil sebagai rekomendasi. |
 | **Penomoran SPD** *(admin)* | Pengaturan format & nomor urut SPD; nomor diambil otomatis saat perjadin diselesaikan. |
-| **(dev) Semua Perjalanan Dinas** *(admin)* | Halaman uji coba export Word per dokumen. |
+| **(dev) Semua Perjalanan Dinas** *(admin)* | Halaman uji coba fitur baru sebelum dirilis (unduh Word per dokumen, modal Preview). |
 | **Feedback** | User mengirim masukan; admin melihat rekap & menandai tindak lanjut. |
 | **Bantuan & FAQ** | Panduan penggunaan. |
 
 Fitur pendukung di wizard:
 
 - **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview.
+- **Penampil PDF** di modal Lihat dokumen & modal Review: tab per dokumen (urut kelengkapan dari kanan ke kiri, Kuitansi paling kanan), **Custom Preview** (centang dokumen yang mau ditampilkan sekaligus), toolbar thumbnail/halaman/zoom/putar/cari/print/unduh/layar penuh. PDF-nya sama persis dengan hasil Export.
 - **Simpan draft kapan saja**, lalu **Selesai** saat data lengkap. Perjadin yang sudah selesai bisa **dibuka kembali** oleh pemiliknya.
 - **Mitra baru** bisa diketik langsung di dropdown pelaksana (otomatis dibuat saat disimpan).
 - **Pengeluaran Riil** disusun dari isian per bagian (Transportasi / Transport lokal / Menginap, moda, dari, ke, PP, tanggal), atau ditulis bebas. Kartu bisa disalin.
@@ -70,12 +71,12 @@ Wizard bertahap ── tiap langkah ada pratinjau dokumennya ──┐
   7. Kuitansi ─────────────────────────────────────────────┘
         │
         ▼
-Modal Review (ringkasan + pratinjau semua dokumen, Print, Export)
+Modal Review (ringkasan + penampil PDF per dokumen / Custom Preview, Export)
         │
         ▼
 [Selesai] → status_draft = selesai, nomor SPD diambil, data terkunci
         │
-        ├─► Export PDF / Word / Print dari tabel rekap
+        ├─► Lihat (penampil PDF, bisa print/unduh) & Export PDF / Word dari tabel rekap
         └─► Monitoring SPJ (PPK → PPSPM → Bendahara → dibayar; bisa "Dikembalikan")
 ```
 
@@ -95,8 +96,8 @@ Modal Review (ringkasan + pratinjau semua dokumen, Print, Export)
 
 | Dokumen | Kunci (kode) | Keterangan singkat |
 |---|---|---|
-| Surat Tugas | `surat-tugas` | Hanya **pratinjau** (ada watermark di layar); tidak ditawarkan di Export/Print. |
-| Surat Perjalanan Dinas (SPD) | `spd` | Kertas F4/Folio, huruf Bookman Old Style. Tidak ikut saat dokumen **digabung**. |
+| Surat Tugas | `surat-tugas` | Hanya **pratinjau** HTML ber-watermark; tidak dibuat PDF, tidak ditawarkan di Export/Custom Preview. |
+| Surat Perjalanan Dinas (SPD) | `spd` | **Wajib 1 lembar** F4/Folio (margin cetak 15 mm), huruf Bookman Old Style; sel tabel & blok tanda tangan sengaja dirapatkan. Tidak ikut saat Export **digabung**. |
 | Laporan Hasil Perjalanan Dinas | `laporan` | Mengalir ke beberapa halaman; Dokumentasi foto selalu mulai di halaman baru. |
 | Surat Pernyataan | `pernyataan` | Satu lembar per kondisi yang dicentang (tidak pakai kendaraan dinas, tidak menginap di hotel, keterlambatan tagihan; khusus > 8 jam ada pernyataan lebih dari 8 jam). Kosong = tidak diexport. |
 | Daftar Pengeluaran Riil | `pengeluaran` | Mengalir ke beberapa halaman; 2 uraian diusahakan muat 1 lembar. |
@@ -133,7 +134,7 @@ Setiap akun terhubung ke satu data pegawai (`users.id_pegawai_mitra`). User tanp
 
 - Template admin berbasis Bootstrap 5 (`public/assets/vendor`, tema terang & gelap)
 - jQuery, Select2, Flatpickr, bs-stepper, SortableJS, DataTables, SweetAlert2, Toastr
-- Dimuat dari CDN saat dibutuhkan: Cropper.js 1.6.2 (atur foto) dan pdf-lib 1.17.1 (gabung PDF)
+- Dimuat dari CDN saat dibutuhkan: Cropper.js 1.6.2 (atur foto), pdf-lib 1.17.1 (gabung PDF), PDF.js 3.11.174 (penampil PDF)
 - Tailwind/Vite/Alpine hanya sisa scaffolding Laravel Breeze (halaman auth). Halaman utama tidak membutuhkannya.
 
 ---
@@ -158,6 +159,7 @@ database/
   seeders/                          # data awal pegawai/akun, wilayah, rate transport & akomodasi
 public/assets/
   js/dokumen-perjadin.js            # ★ renderer semua dokumen (window.DokumenPerjadin)
+  js/penampil-pdf.js                # penampil PDF (window.PenampilPdf) untuk modal Lihat/Review
   css/dokumen-perjadin.css          # ★ gaya lembar dokumen (dipakai preview, print & PDF)
   css/mode-gelap.css                # penyesuaian komponen untuk mode malam
   vendor/                           # template UI (core.css, theme-default.css, *-dark.css)
@@ -167,7 +169,7 @@ resources/
     layouts/app.blade.php           # layout utama (pemilih tema ada di <head>)
     components/                     # sidebar, navbar, breadcrumb, footer
     perjalanan-dinas/wizard.blade.php   # ★ formulir bertahap + seluruh JS-nya
-    perjalanan-dinas/_rekap-table.blade.php  # tabel rekap + modal Lihat/Print/Export
+    perjalanan-dinas/_rekap-table.blade.php  # tabel rekap + modal Lihat dokumen (penampil PDF, Custom Preview, Export)
 routes/web.php                      # semua rute (grup auth & grup administrator)
 tests/Feature/                      # tes Pest per fitur
 ```
@@ -217,7 +219,8 @@ Dokumen dihasilkan lewat dua jalur. Keduanya harus menghasilkan tampilan yang sa
     - `tabel`: dipotong per baris, atau per `<tbody>` kalau ada beberapa.
   - Tinggi halaman yang dipakai hanya 96% (`CADANGAN_TINGGI_HALAMAN`) sebagai cadangan selisih browser vs dompdf.
 - **PDF**: `exportAsPdfHd` / `exportGabunganPdfHd` mengirim HTML lengkap (`buildDokumenHtmlDocument`) ke `POST /dokumen/export-pdf`. Server merendernya dengan dompdf (`DokumenExportController`): foto di-inline dari disk dan font Bookman didaftarkan dari `resources/fonts`. Gabungan beberapa dokumen digabung di browser dengan pdf-lib.
-- **Print**: `cetakPdfHd` memakai PDF yang sama persis dengan Export, dimuat di iframe tersembunyi, lalu dialog print dibuka.
+- **Penampil PDF** (`public/assets/js/penampil-pdf.js`): `DokumenPerjadin.buatPdfGabunganHd(items, ...)` membuat PDF lewat jalur yang sama dengan Export (bytes, tidak diunduh), lalu `PenampilPdf.buka(wadah, bytes, { namaFile })` menampilkannya dengan PDF.js. Print dari toolbar memakai iframe tersembunyi (`PenampilPdf.cetak`). PDF per tab disimpan sementara (cache) selama modal terbuka.
+- Pembantu urutan: `urutkanBerkas` (urutan kelengkapan SPJ: Kuitansi, Rincian, Pengeluaran, Pernyataan, Laporan, SPD — untuk daftar Export/Custom Preview & urutan halaman gabungan), `urutkanTabDokumen` (urutan tab: kebalikannya, Surat Tugas paling kiri), `dokumenUntukCetak` (dokumen yang boleh dibuat PDF: tanpa Surat Tugas & pernyataan kosong).
 - `pilihDokumenExport` adalah jendela pilih format (PDF/Word), dokumen, dan cara unduh (terpisah/gabung).
 
 ### 2. Word (`app/Services/DokumenWord.php`)
@@ -264,7 +267,7 @@ php artisan serve             # buka http://localhost:8000
 Catatan:
 
 - Akun awal dibuat oleh `database/seeders/DatabaseSeeder.php` dari `database/seeders/data/template_pegawai.xlsx`. Minta kredensialnya ke administrator; jangan menyimpan password di repo.
-- Fitur cetak/gabung PDF dan atur foto memuat pdf-lib & Cropper.js dari CDN, jadi butuh koneksi internet.
+- Penampil PDF, gabung PDF, dan atur foto memuat PDF.js, pdf-lib & Cropper.js dari CDN, jadi butuh koneksi internet.
 - `npm install` hanya perlu untuk halaman auth bawaan Breeze atau untuk menjalankan uji browser (Puppeteer).
 
 ---
@@ -315,6 +318,8 @@ php artisan config:cache && php artisan route:cache   # opsional
 
 - Ubah renderer JS **dan** `DokumenWord.php` bersamaan (lihat [aturan emas](#2-word-appservicesdokumenwordphp)).
 - `dokumen-perjadin.css` dipakai di layar, print, **dan** dompdf. dompdf tidak mendukung `object-fit`, `calc()`, CSS variables, atau `aspect-ratio`; tulis gaya yang tetap benar tanpa fitur-fitur itu.
+- Selalu cek dokumen di **PDF hasil server** (dompdf), bukan hanya pratinjau layar: pratinjau F4 di layar memakai jarak tepi ±7 mm, sedangkan PDF memakai margin 15 mm, jadi dokumen yang tampak muat di layar bisa meluber di PDF (pernah terjadi pada SPD).
+- Dokumen wajib 1 lembar: **SPD, Perincian Biaya, Kuitansi**. Setelah mengubah isinya, pastikan PDF & Word tetap 1 lembar.
 - Pratinjau di wizard memakai data form (belum tersimpan); Word memakai data tersimpan.
 - Teks isian user mendukung miring ala WhatsApp: `_teks_` ditulis miring di semua dokumen.
 
@@ -324,6 +329,11 @@ php artisan config:cache && php artisan route:cache   # opsional
 - `public/assets/js/forms-selects.js` meng-inisialisasi semua elemen ber-class `select2` saat halaman siap. Select2 buatan sendiri jangan diberi class `select2`, atau inisialisasi di dalam `$(function () { ... })` setelahnya.
 - Elemen yang dibuat lewat JS di mode **view** dikunci oleh blok terakhir di `wizard.blade.php`. Tambahkan elemen baru sebelum blok itu.
 - Mode malam: `<html>` diberi class `dark-style` dan stylesheet tema ditukar ke versi `-dark`. Warna yang ditulis manual di halaman perlu padanan di `public/assets/css/mode-gelap.css`. Lembar dokumen sengaja tetap putih.
+
+**Dokumentasi**
+
+- **Setiap perubahan kode, perbarui README ini** bila menyentuh hal yang tercatat di sini: fitur/menu, alur, aturan dokumen, struktur folder, model/kolom data, dependensi/CDN, langkah instalasi/deploy, atau catatan penting. README yang usang lebih menyesatkan daripada tidak ada.
+- Ada migrasi baru? Catat bahwa `php artisan migrate --force` wajib dijalankan saat deploy (lihat [Deploy](#deploy)).
 
 **Konvensi kode**
 
