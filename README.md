@@ -44,14 +44,14 @@ Pegawai cukup mengisi formulir bertahap (wizard). SIMPEL langsung menampilkan pr
 
 Fitur pendukung di wizard:
 
-- **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview.
+- **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview. *(Uji coba khusus administrator:* pratinjau samping memakai penampil PDF dengan tata letak tetap, diperbarui ±1 detik setelah isian berhenti berubah; Surat Tugas tetap HTML tapi berukuran tetap & diperkecil proporsional. Lihat `pratinjauPdfSamping` di `wizard.blade.php`.)
 - **Penampil PDF** di modal Lihat dokumen & modal Review: tab per dokumen (urut kelengkapan dari kanan ke kiri, Kuitansi paling kanan), **Custom Preview** (centang dokumen yang mau ditampilkan sekaligus), toolbar thumbnail/halaman/zoom/putar/cari/print/unduh/layar penuh. PDF-nya sama persis dengan hasil Export.
 - **Simpan draft kapan saja**, lalu **Selesai** saat data lengkap. Perjadin yang sudah selesai bisa **dibuka kembali** oleh pemiliknya.
 - **Mitra baru** bisa diketik langsung di dropdown pelaksana (otomatis dibuat saat disimpan).
 - **Pengeluaran Riil** disusun dari isian per bagian (Transportasi / Transport lokal / Menginap, moda, dari, ke, PP, tanggal), atau ditulis bebas. Kartu bisa disalin.
 - **Dokumentasi foto**: unggah banyak foto, urutkan dengan drag, beri caption, **potong/putar** (Cropper.js), dan atur **ukuran foto** di Laporan (30–100%, rasio terkunci).
 - **Uraian "Untuk pembayaran" Kuitansi** bisa disunting khusus untuk Kuitansi, dengan peringatan kalau terlalu panjang.
-- **Mode malam** (Terang / Gelap / Ikuti sistem) lewat tombol di navbar.
+- **Mode malam**: saklar matahari/bulan di navbar (terang ↔ gelap), pilihan diingat per browser.
 
 ---
 
@@ -161,7 +161,7 @@ public/assets/
   js/dokumen-perjadin.js            # ★ renderer semua dokumen (window.DokumenPerjadin)
   js/penampil-pdf.js                # penampil PDF (window.PenampilPdf) untuk modal Lihat/Review
   css/dokumen-perjadin.css          # ★ gaya lembar dokumen (dipakai preview, print & PDF)
-  css/mode-gelap.css                # penyesuaian komponen untuk mode malam
+  css/mode-gelap.css                # penyesuaian komponen untuk mode malam + gaya saklar tema
   vendor/                           # template UI (core.css, theme-default.css, *-dark.css)
 resources/
   fonts/                            # Bookman Old Style (BOOKOS*.TTF) untuk PDF di server Linux
@@ -328,7 +328,7 @@ php artisan config:cache && php artisan route:cache   # opsional
 - Aset JS/CSS dimuat dengan cache-busting `?v={{ filemtime(...) }}`, jadi tidak perlu build. Setelah deploy cukup Ctrl+F5.
 - `public/assets/js/forms-selects.js` meng-inisialisasi semua elemen ber-class `select2` saat halaman siap. Select2 buatan sendiri jangan diberi class `select2`, atau inisialisasi di dalam `$(function () { ... })` setelahnya.
 - Elemen yang dibuat lewat JS di mode **view** dikunci oleh blok terakhir di `wizard.blade.php`. Tambahkan elemen baru sebelum blok itu.
-- Mode malam: `<html>` diberi class `dark-style` dan stylesheet tema ditukar ke versi `-dark`. Warna yang ditulis manual di halaman perlu padanan di `public/assets/css/mode-gelap.css`. Lembar dokumen sengaja tetap putih.
+- Mode malam: `<html>` diberi class `dark-style` dan stylesheet tema ditukar ke versi `-dark` (`window.SimpelTema` di `layouts/app.blade.php`, saklar `#saklar-tema` di `components/navbar.blade.php`; pilihan tersimpan di localStorage `simpel-tema`). Warna yang ditulis manual di halaman perlu padanan di `public/assets/css/mode-gelap.css`. Lembar dokumen sengaja tetap putih.
 
 **Dokumentasi**
 

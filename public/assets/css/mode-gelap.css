@@ -143,14 +143,92 @@
 .dark-style .pde-mode strong { color: var(--gelap-teks); }
 .dark-style .pde-lencana { background: var(--gelap-dasar); }
 
-/* ----- Tombol pilih tema di navbar ----- */
-.pilih-tema .dropdown-item.active,
-.pilih-tema .dropdown-item.active:hover {
-    background: rgba(37, 99, 235, 0.1);
-    color: #2563eb;
+/* ----- Saklar tema di navbar: siang (matahari + awan) <-> malam (bulan + bintang) ----- */
+.saklar-tema {
+    position: relative;
+    flex: 0 0 auto;
+    width: 60px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    cursor: pointer;
+    background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 100%);
+    box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.25);
+    transition: background 0.45s ease, box-shadow 0.45s ease;
 }
-.dark-style .pilih-tema .dropdown-item.active,
-.dark-style .pilih-tema .dropdown-item.active:hover {
-    background: rgba(126, 161, 255, 0.12);
-    color: var(--gelap-aksen);
+.saklar-tema:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+
+/* Bulatan: matahari kuning bercahaya, meluncur ke kanan & berubah jadi bulan saat gelap. */
+.saklar-bulatan {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fde68a 0%, #fbbf24 60%, #f59e0b 100%);
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.35), 0 0 12px 2px rgba(251, 191, 36, 0.65);
+    transition: transform 0.5s cubic-bezier(0.68, -0.4, 0.27, 1.4), background 0.45s ease, box-shadow 0.45s ease;
+}
+.saklar-tema:hover .saklar-bulatan { box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.45), 0 0 16px 3px rgba(251, 191, 36, 0.75); }
+
+/* Kawah bulan — hanya terlihat di mode gelap. */
+.saklar-kawah { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; }
+.saklar-kawah::before,
+.saklar-kawah::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.75);
+}
+.saklar-kawah::before { width: 7px; height: 7px; top: 5px; left: 12px; box-shadow: -6px 9px 0 -1px rgba(148, 163, 184, 0.7); }
+.saklar-kawah::after { width: 4px; height: 4px; top: 15px; left: 14px; }
+
+/* Awan kecil (siang) di sisi kanan. */
+.saklar-awan {
+    position: absolute;
+    top: 14px;
+    right: 9px;
+    width: 14px;
+    height: 6px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: -6px 2px 0 -1px #fff, 4px -3px 0 -1px rgba(255, 255, 255, 0.95);
+    opacity: 0.95;
+    transition: opacity 0.35s ease, transform 0.45s ease;
+}
+
+/* Bintang (malam) di sisi kiri. */
+.saklar-bintang {
+    position: absolute;
+    top: 7px;
+    left: 9px;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 8px 9px 0 0 #fff, 15px 2px 0 0 rgba(255, 255, 255, 0.85), 4px 15px 0 0 rgba(255, 255, 255, 0.7), 19px 13px 0 -0.5px #fff;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.35s ease, transform 0.45s ease;
+}
+
+.dark-style .saklar-tema {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(129, 140, 248, 0.25);
+}
+.dark-style .saklar-bulatan {
+    transform: translateX(30px) rotate(-25deg);
+    background: radial-gradient(circle at 35% 35%, #f8fafc 0%, #e2e8f0 65%, #cbd5e1 100%);
+    box-shadow: 0 0 10px 1px rgba(226, 232, 240, 0.45);
+}
+.dark-style .saklar-tema:hover .saklar-bulatan { box-shadow: 0 0 14px 3px rgba(226, 232, 240, 0.6); }
+.dark-style .saklar-kawah { opacity: 1; }
+.dark-style .saklar-awan { opacity: 0; transform: translateY(8px); }
+.dark-style .saklar-bintang { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .saklar-tema, .saklar-bulatan, .saklar-kawah, .saklar-awan, .saklar-bintang { transition: none; }
 }

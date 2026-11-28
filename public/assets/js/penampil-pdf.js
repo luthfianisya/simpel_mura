@@ -144,6 +144,7 @@
         const tombol = function (aksi) { return akar.querySelector('[data-aksi="' + aksi + '"]'); };
 
         let zoom = 1;
+        let gulirAwal = null;
         let putaran = 0;
         let halamanAktif = 1;
         let tugasGambar = 0;
@@ -180,7 +181,8 @@
                 gulir.appendChild(div);
                 lembar.push(div);
             });
-            gulir.scrollTop = posisi * gulir.scrollHeight;
+            if (gulirAwal !== null) { gulir.scrollTop = gulirAwal; gulirAwal = null; }
+            else gulir.scrollTop = posisi * gulir.scrollHeight;
             labelZoom.textContent = Math.round(zoom * 100) + '%';
             for (let i = 0; i < halamanPdf.length; i++) {
                 if (tugas !== tugasGambar) return;
@@ -335,13 +337,18 @@
             cari(btn.dataset.aksi === 'cari-sebelum' ? -1 : 1);
         });
 
-        zoom = zoomPasLebar();
+        // opsi.zoom / opsi.gulir: pertahankan zoom & posisi gulir dari tampilan sebelumnya
+        // (mis. saat PDF diperbarui karena isian berubah), bukan kembali ke awal.
+        zoom = opsi.zoom ? Math.max(ZOOM_MIN, Math.min(ZOOM_MAKS, opsi.zoom)) : zoomPasLebar();
+        gulirAwal = typeof opsi.gulir === 'number' ? opsi.gulir : null;
         tandaiHalaman(1);
         await gambarSemua();
 
         return {
             jumlahHalaman: jumlah,
             print: print,
+            zoom: function () { return zoom; },
+            gulir: function () { return gulir.scrollTop; },
             tutup: function () {
                 tugasGambar++;
                 dokumen.destroy();
