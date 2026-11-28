@@ -59,30 +59,6 @@
             overflow-y: auto;
         }
 
-        /* (Uji coba khusus administrator) Pratinjau samping lewat penampil PDF: setinggi
-           area sticky, tata letaknya tetap (tidak menyesuaikan lebar jendela). */
-        .dokumen-preview-pages.pratinjau-pdf {
-            position: relative;
-            height: calc(100vh - 3.875rem - 3.75rem - 1rem);
-            padding: 0;
-            background: transparent;
-        }
-        .pratinjau-pdf-status {
-            position: absolute;
-            top: 52px;
-            right: 14px;
-            z-index: 5;
-            display: flex;
-            align-items: center;
-            gap: .4rem;
-            padding: .3rem .65rem;
-            font-size: .75rem;
-            color: #fff;
-            background: rgba(30, 41, 59, .85);
-            border-radius: 20px;
-            pointer-events: none;
-        }
-
         /* Judul + tab dokumen + tombol Export di modal Review dibekukan di atas
            (sticky ke .modal-body yang scroll-nya sendiri, lihat modal-dialog-scrollable),
            biar tetap kelihatan & bisa diklik walau preview dokumennya discroll panjang.
@@ -3029,89 +3005,16 @@
             // beberapa kondisi) kelihatan sebagai lembar-lembar terpisah, mirip print preview.
             function setPreview(elId, html, paperClass) {
                 const el = document.getElementById(elId);
-                // (Uji coba administrator) Dokumen selain Surat Tugas tampil lewat penampil PDF.
-                if (pratinjauPdfSamping && paperClass.indexOf('dokumen-watermark-pratinjau') === -1
-                    && html.indexOf('data-dokumen-kosong') === -1) {
-                    jadwalkanPdfSamping(el, html, paperClass);
-                    return;
-                }
-                if (pratinjauPdfSamping) lepasPdfSamping(el);
                 el.innerHTML = DokumenPerjadin.renderPaginated(html, paperClass);
                 DokumenPerjadin.applyPageMinHeights(el);
-                if (pratinjauPdfSamping) skalaTetap(el);
+                if (pratinjauUkuranTetap) skalaTetap(el);
             }
 
-            // ----- (Uji coba khusus administrator) Pratinjau samping = penampil PDF, sama seperti
-            // modal Simpan Draft / Selesai: tata letak tetap, tidak berubah mengikuti lebar jendela.
-            // PDF dibuat di server, jadi diperbarui ±1 detik setelah isian berhenti berubah (bukan
-            // tiap ketukan), dan hanya untuk langkah yang sedang tampil. Zoom & posisi gulir
-            // dipertahankan saat diperbarui. -----
-            const pratinjauPdfSamping = @json(auth()->user()->role === 'administrator');
-            const cssUrlPratinjauSamping = '{{ asset("assets/css/dokumen-perjadin.css") }}?v={{ filemtime(public_path("assets/css/dokumen-perjadin.css")) }}';
-            const exportUrlPratinjauSamping = '{{ route("dokumen.export-pdf") }}';
-            const csrfPratinjauSamping = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const JEDA_PDF_SAMPING = 900;
+            // (Uji coba khusus administrator) Pratinjau berukuran tetap: lembar dibuat selebar
+            // kertas asli lalu diperkecil proporsional sesuai lebar kolom, jadi susunan isinya
+            // tidak berubah-ubah mengikuti lebar jendela.
+            const pratinjauUkuranTetap = @json(auth()->user()->role === 'administrator');
 
-            function lepasPdfSamping(el) {
-                const st = el._pdfSamping;
-                if (!st) return;
-                clearTimeout(st.timer);
-                st.versi++;
-                if (st.penampil) st.penampil.tutup();
-                el._pdfSamping = null;
-                el.classList.remove('pratinjau-pdf');
-            }
-
-            function jadwalkanPdfSamping(el, html, paperClass) {
-                const st = el._pdfSamping || (el._pdfSamping = { html: null, versi: 0, timer: null, penampil: null, kotor: false });
-                el.classList.add('pratinjau-pdf');
-                const berubah = st.html !== html || st.paperClass !== paperClass;
-                st.html = html;
-                st.paperClass = paperClass;
-                if (!berubah && !st.kotor && (st.penampil || st.timer)) return;
-                clearTimeout(st.timer);
-                st.timer = null;
-                // Langkah yang tidak sedang tampil diperbarui nanti saat dibuka.
-                if (!el.offsetParent) { st.kotor = true; return; }
-                const segera = !st.penampil || (st.kotor && !berubah);
-                st.kotor = false;
-                st.timer = setTimeout(function () { perbaruiPdfSamping(el); }, segera ? 0 : JEDA_PDF_SAMPING);
-            }
-
-            async function perbaruiPdfSamping(el) {
-                const st = el._pdfSamping;
-                if (!st) return;
-                st.timer = null;
-                const ke = ++st.versi;
-                const f4 = st.paperClass.indexOf('dokumen-f4') !== -1;
-                const item = { html: st.html, paperSize: f4 ? 'f4' : 'a4', extraClass: st.paperClass.indexOf('dokumen-rincian-biaya') !== -1 ? 'dokumen-rincian-biaya' : '' };
-                if (st.penampil) {
-                    if (!el.querySelector('.pratinjau-pdf-status')) {
-                        el.insertAdjacentHTML('beforeend', '<div class="pratinjau-pdf-status"><span class="spinner-border spinner-border-sm"></span> Memperbarui...</div>');
-                    }
-                } else {
-                    PenampilPdf.tampilMemuat(el, 'Menyiapkan pratinjau...');
-                }
-                try {
-                    const bytes = await DokumenPerjadin.buatPdfGabunganHd([item], 'Pratinjau', cssUrlPratinjauSamping, exportUrlPratinjauSamping, csrfPratinjauSamping);
-                    if (ke !== st.versi || el._pdfSamping !== st) return;
-                    const opsi = { namaFile: 'Pratinjau' };
-                    if (st.penampil) {
-                        opsi.zoom = st.penampil.zoom();
-                        opsi.gulir = st.penampil.gulir();
-                        st.penampil.tutup();
-                        st.penampil = null;
-                    }
-                    st.penampil = await PenampilPdf.buka(el, bytes, opsi);
-                } catch (e) {
-                    if (ke !== st.versi || el._pdfSamping !== st) return;
-                    if (st.penampil) { st.penampil.tutup(); st.penampil = null; }
-                    el.innerHTML = '<div class="alert alert-danger m-3 small">Gagal menyiapkan pratinjau PDF: ' + DokumenPerjadin.esc(e.message) + '</div>';
-                }
-            }
-
-            // Pratinjau HTML (Surat Tugas, pernyataan kosong) untuk administrator: lembar selebar
-            // kertas asli lalu diperkecil proporsional sesuai lebar kolom — susunan isinya tetap.
             function skalaTetap(el) {
                 const halaman = el.querySelectorAll('.dokumen-preview');
                 if (!halaman.length || !el.offsetParent) return;
@@ -3127,12 +3030,12 @@
                 const skala = Math.min(1, tersedia / halaman[0].offsetWidth);
                 halaman.forEach(function (h) { h.style.zoom = skala; });
             }
-            if (pratinjauPdfSamping) {
+            if (pratinjauUkuranTetap) {
                 let tundaSkala = null;
                 window.addEventListener('resize', function () {
                     clearTimeout(tundaSkala);
                     tundaSkala = setTimeout(function () {
-                        document.querySelectorAll('.dokumen-preview-pages:not(.pratinjau-pdf)').forEach(skalaTetap);
+                        document.querySelectorAll('.preview-sticky .dokumen-preview-pages').forEach(skalaTetap);
                     }, 150);
                 });
             }
@@ -3152,9 +3055,7 @@
                 }
                 if (btnUraianOtomatis) btnUraianOtomatis.classList.toggle('d-none', !disunting);
                 // Peringatan: Kuitansi sampai harus merapatkan ruang tanda tangan supaya 1 lembar.
-                const kepanjangan = pratinjauPdfSamping
-                    ? DokumenPerjadin.kuitansiKepanjangan(data)
-                    : !!document.querySelector('#preview-kuitansi .dokumen-preview.rapat-4');
+                const kepanjangan = !!document.querySelector('#preview-kuitansi .dokumen-preview.rapat-4');
                 document.getElementById('warning-uraian_pembayaran').classList.toggle('d-none', !kepanjangan);
             }
             uraianBayarEl.addEventListener('input', function () {

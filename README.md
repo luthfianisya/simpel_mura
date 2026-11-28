@@ -44,7 +44,7 @@ Pegawai cukup mengisi formulir bertahap (wizard). SIMPEL langsung menampilkan pr
 
 Fitur pendukung di wizard:
 
-- **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview. *(Uji coba khusus administrator:* pratinjau samping memakai penampil PDF dengan tata letak tetap, diperbarui ±1 detik setelah isian berhenti berubah; Surat Tugas tetap HTML tapi berukuran tetap & diperkecil proporsional. Lihat `pratinjauPdfSamping` di `wizard.blade.php`.)
+- **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview. *(Uji coba khusus administrator:* lembar pratinjau berukuran kertas asli lalu diperkecil proporsional sesuai lebar kolom, jadi susunan isinya tidak berubah mengikuti lebar jendela. Lihat `pratinjauUkuranTetap` & `skalaTetap` di `wizard.blade.php`.)
 - **Penampil PDF** di modal Lihat dokumen & modal Review: tab per dokumen (urut kelengkapan dari kanan ke kiri, Kuitansi paling kanan), **Custom Preview** (centang dokumen yang mau ditampilkan sekaligus), toolbar thumbnail/halaman/zoom/putar/cari/print/unduh/layar penuh. PDF-nya sama persis dengan hasil Export.
 - **Simpan draft kapan saja**, lalu **Selesai** saat data lengkap. Perjadin yang sudah selesai bisa **dibuka kembali** oleh pemiliknya.
 - **Mitra baru** bisa diketik langsung di dropdown pelaksana (otomatis dibuat saat disimpan).
