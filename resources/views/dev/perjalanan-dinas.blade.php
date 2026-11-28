@@ -2,6 +2,10 @@
 
 @section('title', '(dev) Semua Perjalanan Dinas')
 
+@push('page-css')
+    <link rel="stylesheet" href="{{ asset('assets/css/dokumen-perjadin.css') }}?v={{ filemtime(public_path('assets/css/dokumen-perjadin.css')) }}" />
+@endpush
+
 @section('content')
     <style>
         .badge-jenis-biasa { background-color: #e0f5f3; color: #0f8f84; }
@@ -9,16 +13,30 @@
         .badge-jenis-lebih { background-color: #fde8f1; color: #c2185b; }
         .badge-jenis-lain { background-color: #eceef1; color: #6f6b7d; }
         .table .dropdown-menu { z-index: 1060; }
+
+        /* Modal Preview (uji coba): tab dokumen di atas, isi = penampil PDF. */
+        #modal-preview-dev .modal-dialog { max-width: min(1200px, calc(100vw - 2rem)); }
+        #modal-preview-dev .modal-content { height: calc(100vh - 3.5rem); }
+        #modal-preview-dev .modal-body { flex: 1 1 auto; min-height: 0; padding: .75rem; }
+        #preview-dev-wadah { height: 100%; }
+        .preview-dev-st { height: 100%; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; border: 1px solid #d5dae5; }
+        .preview-dev-st .dokumen-preview-pages { flex: 1; overflow: auto; border-radius: 0; }
+        .preview-dev-info { display: flex; align-items: center; gap: .4rem; padding: .45rem .85rem; font-size: .8rem; background: #fff8e6; color: #8a6d1d; }
+        .preview-dev-kosong { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; color: #8a8d93; background: #f1f0f2; border-radius: 10px; }
+        .preview-dev-kosong i { font-size: 2rem; }
+        .dark-style .preview-dev-st { border-color: #434968; }
+        .dark-style .preview-dev-info { background: #3d3520; color: #e8c872; }
+        .dark-style .preview-dev-kosong { background: #1c1f2e; color: #a0a6c8; }
     </style>
 
     <div class="mb-4">
         <h4 class="fw-bold mb-1">(dev) Semua Perjalanan Dinas</h4>
-        <p class="text-muted mb-0">Halaman uji coba khusus administrator, tidak tampil untuk pengguna lain. Saat ini untuk mencoba export dokumen ke Word (.docx) dan penampil PDF (lihat, print, unduh).</p>
+        <p class="text-muted mb-0">Halaman uji coba khusus administrator, tidak tampil untuk pengguna lain. Saat ini untuk mencoba export dokumen ke Word (.docx) dan Preview dengan penampil PDF (lihat, print, unduh).</p>
     </div>
 
     <div class="alert alert-warning d-flex gap-2" role="alert">
         <i class="ti ti-flask ti-sm mt-1"></i>
-        <div>Fitur Word masih tahap uji coba: tata letaknya disusun mengikuti tampilan PDF, mungkin masih ada yang belum rapi. Catat bagian yang perlu diperbaiki.</div>
+        <div>Fitur di halaman ini masih tahap uji coba. Catat bagian yang perlu diperbaiki.</div>
     </div>
 
     <div class="card">
@@ -33,7 +51,7 @@
                         <th>Tanggal</th>
                         <th>Jenis</th>
                         <th>Status</th>
-                        <th>PDF</th>
+                        <th>Preview</th>
                         <th>Word</th>
                     </tr>
                 </thead>
@@ -54,27 +72,13 @@
                                 <span class="badge bg-label-{{ $item->status_draft === 'selesai' ? 'success' : 'warning' }}">{{ $item->status_draft === 'selesai' ? 'Selesai' : 'Draft' }}</span>
                             </td>
                             <td>
-                                <div class="dropdown">
-                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle text-nowrap" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">
-                                        <i class="ti ti-file-type-pdf ti-xs me-1"></i> Lihat PDF
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li>
-                                            <a class="dropdown-item fw-semibold" href="javascript:void(0);" data-lihat-pdf="{{ $item->id_perjalanan_dinas }}" data-kunci="">
-                                                <i class="ti ti-files ti-xs me-1"></i> Semua dokumen <small class="text-muted">(tanpa Surat Tugas)</small>
-                                            </a>
-                                        </li>
-                                        <li><hr class="dropdown-divider"></li>
-                                        @foreach (\App\Services\DokumenWord::jenisTersedia($item) as $kunci => $label)
-                                            @continue($kunci === 'surat-tugas')
-                                            <li><a class="dropdown-item" href="javascript:void(0);" data-lihat-pdf="{{ $item->id_perjalanan_dinas }}" data-kunci="{{ $kunci }}">{{ $label }}</a></li>
-                                        @endforeach
-                                    </ul>
-                                </div>
+                                <button type="button" class="btn btn-sm btn-primary text-nowrap" data-preview-dev="{{ $item->id_perjalanan_dinas }}">
+                                    <i class="ti ti-eye ti-xs me-1"></i> Preview
+                                </button>
                             </td>
                             <td>
                                 <div class="dropdown">
-                                    <button type="button" class="btn btn-sm btn-primary dropdown-toggle text-nowrap" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">
+                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle text-nowrap" data-bs-toggle="dropdown" data-bs-boundary="viewport" aria-expanded="false">
                                         <i class="ti ti-file-word ti-xs me-1"></i> Word
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
@@ -97,16 +101,34 @@
         </div>
     </div>
 
-    {{-- Modal uji coba penampil PDF: PDF-nya sama persis dengan hasil Export (dibuat server). --}}
-    <div class="modal fade" id="modal-penampil-pdf" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
+    {{-- Modal Preview (uji coba): tab dokumen seperti modal Lihat dokumen, tapi isinya
+         ditampilkan lewat penampil PDF (PDF sama persis dengan hasil Export). Surat Tugas
+         tetap pratinjau HTML ber-watermark karena memang tidak untuk diunduh. --}}
+    <div class="modal fade" id="modal-preview-dev" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header py-3">
-                    <h5 class="modal-title mb-0" id="penampil-pdf-judul">Lihat PDF</h5>
+                <div class="modal-header pb-2">
+                    <div>
+                        <h5 class="modal-title mb-0">Preview Dokumen</h5>
+                        <small class="text-muted" id="preview-dev-sub"></small>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <div class="modal-body p-2">
-                    <div id="penampil-pdf-wadah" style="height: calc(100vh - 140px);"></div>
+                <div class="px-4 py-2 border-bottom">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="preview-dev-semua">
+                                <i class="ti ti-stack-2 me-1"></i> Preview All
+                            </button>
+                            <ul class="nav nav-pills mb-0" id="preview-dev-tabs" role="tablist"></ul>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="preview-dev-aksi" title="Pilih dokumen untuk dicetak atau diunduh (PDF/Word)">
+                            <i class="ti ti-download me-1"></i> Print / Unduh
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div id="preview-dev-wadah"></div>
                 </div>
             </div>
         </div>
@@ -118,67 +140,170 @@
     <script src="{{ asset('assets/js/penampil-pdf.js') }}?v={{ filemtime(public_path('assets/js/penampil-pdf.js')) }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const D = DokumenPerjadin;
             const dataDokumen = @json($dokumenDataById);
             const cssUrl = '{{ asset("assets/css/dokumen-perjadin.css") }}?v={{ filemtime(public_path("assets/css/dokumen-perjadin.css")) }}';
             const exportUrl = '{{ route("dokumen.export-pdf") }}';
+            const urlWordTemplate = '{{ route("perjalanan-dinas.word", "__ID__") }}';
             const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            const modalEl = document.getElementById('modal-penampil-pdf');
+
+            const modalEl = document.getElementById('modal-preview-dev');
             const modal = new bootstrap.Modal(modalEl);
-            const wadah = document.getElementById('penampil-pdf-wadah');
-            const judul = document.getElementById('penampil-pdf-judul');
+            const wadah = document.getElementById('preview-dev-wadah');
+            const tabsEl = document.getElementById('preview-dev-tabs');
+            const btnSemua = document.getElementById('preview-dev-semua');
+            const btnAksi = document.getElementById('preview-dev-aksi');
+
+            let idAktif = null;
+            let data = null;
+            let docs = {};
+            let cachePdf = {};      // kunci dokumen / 'semua' -> Promise<bytes PDF>
             let penampil = null;
-            let permintaan = 0;
+            let tampilKe = 0;       // menandai permintaan tampil terbaru (abaikan hasil yang telat)
 
             // Ukuran kertas & kelas tambahan per dokumen — sama seperti tabel rekap.
             function ukuranKertas(k) { return (k === 'surat-tugas' || k === 'spd') ? 'f4' : 'a4'; }
             function kelasTambahan(k) { return k === 'rincian' ? 'dokumen-rincian-biaya' : ''; }
+            function kosong(k) { return String(docs[k].html || '').indexOf('data-dokumen-kosong') !== -1; }
 
-            function susunDokumen(data) {
-                const D = DokumenPerjadin;
-                const docs = {};
+            function namaFile(label) {
+                const no = (data.no_surat_tugas || '').match(/^B-(\d+)/);
+                const nomor = no ? no[1] : ((data.no_surat_tugas || '').trim() || 'TanpaNomor');
+                const nama = (data.pelaksana && data.pelaksana.nama) || 'TanpaNama';
+                return (nomor + '-' + nama + '-' + label).replace(/[\\/:*?"<>|]/g, '-').trim();
+            }
+
+            function susunDokumen() {
+                docs = { 'surat-tugas': { label: 'Surat Tugas', html: D.renderSuratTugas(data) } };
                 if (data.jenis_perjadin !== 'dalam_kota_kurang_8_jam') docs.spd = { label: 'SPD', html: D.renderSpd(data) };
                 docs.rincian = { label: 'Rincian Biaya', html: D.renderRincianBiaya(data) };
                 docs.pengeluaran = { label: 'Pengeluaran Riil', html: D.renderPengeluaranRiil(data) };
                 docs.kuitansi = { label: 'Kuitansi', html: D.renderKuitansi(data) };
-                docs.pernyataan = { label: 'Surat Pernyataan', html: D.renderPernyataan(data) };
+                docs.pernyataan = { label: 'Pernyataan', html: D.renderPernyataan(data) };
                 docs.laporan = { label: 'Laporan', html: D.renderLaporan(data) };
-                return docs;
             }
 
-            document.querySelectorAll('[data-lihat-pdf]').forEach(function (el) {
-                el.addEventListener('click', async function () {
-                    const data = dataDokumen[el.dataset.lihatPdf];
-                    if (!data) return;
-                    const docs = susunDokumen(data);
-                    const keys = DokumenPerjadin.dokumenUntukCetak(docs, el.dataset.kunci || null);
-                    if (!keys.length) {
-                        swalError('Dokumen ini kosong, tidak ada yang bisa ditampilkan.');
-                        return;
-                    }
-                    const nama = ((data.pelaksana && data.pelaksana.nama) || 'Perjalanan Dinas') + ' - '
-                        + (keys.length > 1 ? 'Dokumen Lengkap' : docs[keys[0]].label);
-                    judul.textContent = nama;
-                    if (penampil) { penampil.tutup(); penampil = null; }
-                    PenampilPdf.tampilMemuat(wadah, 'Menyiapkan PDF (sama dengan hasil Export)...');
-                    modal.show();
-                    const ke = ++permintaan;
-                    try {
-                        const bytes = await DokumenPerjadin.buatPdfGabunganHd(keys.map(function (k) {
-                            return { html: docs[k].html, paperSize: ukuranKertas(k), extraClass: kelasTambahan(k) };
-                        }), nama, cssUrl, exportUrl, csrf);
-                        if (ke !== permintaan) return;
-                        penampil = await PenampilPdf.buka(wadah, bytes, { namaFile: nama.replace(/[\\/:*?"<>|]/g, '-') });
-                    } catch (e) {
-                        if (ke !== permintaan) return;
-                        wadah.innerHTML = '<div class="alert alert-danger m-3">Gagal menyiapkan PDF: ' + DokumenPerjadin.esc(e.message) + '</div>';
-                    }
+            function itemPdf(keys) {
+                return keys.map(function (k) { return { html: docs[k].html, paperSize: ukuranKertas(k), extraClass: kelasTambahan(k) }; });
+            }
+
+            // PDF per tab dibuat sekali lalu disimpan selama modal terbuka.
+            function ambilPdf(kunci) {
+                if (!cachePdf[kunci]) {
+                    const keys = kunci === 'semua' ? D.dokumenUntukCetak(docs, null) : [kunci];
+                    cachePdf[kunci] = D.buatPdfGabunganHd(itemPdf(keys), namaFile('Preview'), cssUrl, exportUrl, csrf);
+                    cachePdf[kunci].catch(function () { delete cachePdf[kunci]; });
+                }
+                return cachePdf[kunci];
+            }
+
+            function tandaiTab(kunci) {
+                tabsEl.querySelectorAll('.nav-link').forEach(function (b) { b.classList.toggle('active', b.dataset.key === kunci); });
+                btnSemua.classList.toggle('active', kunci === 'semua');
+            }
+
+            function tutupPenampil() {
+                if (penampil) { penampil.tutup(); penampil = null; }
+            }
+
+            async function tampilkan(kunci) {
+                const ke = ++tampilKe;
+                tandaiTab(kunci);
+                tutupPenampil();
+
+                // Surat Tugas: hanya pratinjau (ber-watermark), tidak dibuat PDF.
+                if (kunci === 'surat-tugas') {
+                    wadah.innerHTML = '<div class="preview-dev-st">'
+                        + '<div class="preview-dev-info"><i class="ti ti-info-circle"></i> Surat Tugas hanya pratinjau, tidak bisa dicetak atau diunduh.</div>'
+                        + '<div class="dokumen-preview-pages">' + D.renderPaginated(docs[kunci].html, 'dokumen-f4 dokumen-watermark-pratinjau') + '</div></div>';
+                    D.applyPageMinHeights(wadah);
+                    return;
+                }
+                if (kunci !== 'semua' && kosong(kunci)) {
+                    wadah.innerHTML = '<div class="preview-dev-kosong"><i class="ti ti-file-off"></i><div>Tidak ada surat pernyataan yang dicentang.</div></div>';
+                    return;
+                }
+
+                PenampilPdf.tampilMemuat(wadah, 'Menyiapkan PDF...');
+                try {
+                    const bytes = await ambilPdf(kunci);
+                    if (ke !== tampilKe) return;
+                    const label = kunci === 'semua' ? 'Dokumen Lengkap' : docs[kunci].label;
+                    penampil = await PenampilPdf.buka(wadah, bytes, { namaFile: namaFile(label) });
+                    if (ke !== tampilKe) tutupPenampil();
+                } catch (e) {
+                    if (ke !== tampilKe) return;
+                    wadah.innerHTML = '<div class="preview-dev-kosong"><i class="ti ti-alert-triangle"></i><div>Gagal menyiapkan PDF: '
+                        + D.esc(e.message) + '</div></div>';
+                }
+            }
+
+            function bukaPreview(id) {
+                idAktif = id;
+                data = dataDokumen[id];
+                if (!data) return;
+                cachePdf = {};
+                susunDokumen();
+                document.getElementById('preview-dev-sub').textContent =
+                    ((data.pelaksana && data.pelaksana.nama) || '-') + (data.no_surat_tugas ? ' · ' + data.no_surat_tugas : '');
+                tabsEl.innerHTML = Object.keys(docs).map(function (k) {
+                    return '<li class="nav-item"><button type="button" class="nav-link" data-key="' + k + '">' + D.esc(docs[k].label) + '</button></li>';
+                }).join('');
+                modal.show();
+                tampilkan('surat-tugas');
+            }
+
+            document.querySelectorAll('[data-preview-dev]').forEach(function (btn) {
+                btn.addEventListener('click', function () { bukaPreview(btn.dataset.previewDev); });
+            });
+            tabsEl.addEventListener('click', function (e) {
+                const btn = e.target.closest('.nav-link');
+                if (btn) tampilkan(btn.dataset.key);
+            });
+            btnSemua.addEventListener('click', function () { tampilkan('semua'); });
+
+            // Print / Unduh: pilih dokumen (centang), lalu Print, PDF, atau Word.
+            btnAksi.addEventListener('click', async function () {
+                const pilihan = await D.pilihDokumenExport(docs, {
+                    judul: 'Print / Unduh Dokumen',
+                    cetak: true,
+                    word: { bisa: true, catatan: '' },
                 });
+                if (!pilihan) return;
+                const labelAsli = btnAksi.innerHTML;
+                btnAksi.disabled = true;
+                btnAksi.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyiapkan...';
+                try {
+                    if (pilihan.format === 'print') {
+                        const bytes = await D.buatPdfGabunganHd(itemPdf(pilihan.keys), namaFile('Print'), cssUrl, exportUrl, csrf);
+                        PenampilPdf.cetak(bytes);
+                    } else if (pilihan.format === 'word') {
+                        const urlWord = urlWordTemplate.replace('__ID__', idAktif);
+                        if (pilihan.gabung) {
+                            await D.exportWord(urlWord, pilihan.keys, namaFile('Dokumen Lengkap'));
+                        } else {
+                            for (const k of pilihan.keys) await D.exportWord(urlWord, [k], namaFile(docs[k].label));
+                        }
+                    } else if (pilihan.gabung) {
+                        await D.exportGabunganPdfHd(itemPdf(pilihan.keys), namaFile('Dokumen Lengkap'), cssUrl, exportUrl, csrf);
+                    } else {
+                        for (const k of pilihan.keys) {
+                            await D.exportAsPdfHd(docs[k].html, namaFile(docs[k].label), cssUrl, ukuranKertas(k), kelasTambahan(k), exportUrl, csrf);
+                        }
+                    }
+                } catch (e) {
+                    swalError('Gagal: ' + e.message);
+                } finally {
+                    btnAksi.disabled = false;
+                    btnAksi.innerHTML = labelAsli;
+                }
             });
 
             modalEl.addEventListener('hidden.bs.modal', function () {
-                permintaan++;
-                if (penampil) { penampil.tutup(); penampil = null; }
+                tampilKe++;
+                tutupPenampil();
                 wadah.innerHTML = '';
+                cachePdf = {};
             });
         });
     </script>

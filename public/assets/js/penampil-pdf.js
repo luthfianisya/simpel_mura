@@ -287,28 +287,7 @@
         });
         inputCari.addEventListener('input', function () { posisiCari = -1; });
 
-        // ----- Print: PDF dicetak lewat iframe tersembunyi (dialog print bawaan browser). -----
-        let urlCetak = null;
-        function print() {
-            if (!urlCetak) urlCetak = URL.createObjectURL(blob);
-            let frame = akar.querySelector('iframe.ppdf-frame');
-            if (frame) frame.remove();
-            frame = document.createElement('iframe');
-            frame.className = 'ppdf-frame';
-            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
-            frame.onload = function () {
-                setTimeout(function () {
-                    try {
-                        frame.contentWindow.focus();
-                        frame.contentWindow.print();
-                    } catch (e) {
-                        window.open(urlCetak, '_blank');
-                    }
-                }, 300);
-            };
-            frame.src = urlCetak;
-            akar.appendChild(frame);
-        }
+        function print() { cetak(blob); }
 
         function unduh() {
             const a = document.createElement('a');
@@ -365,12 +344,37 @@
             print: print,
             tutup: function () {
                 tugasGambar++;
-                if (urlCetak) URL.revokeObjectURL(urlCetak);
                 dokumen.destroy();
                 wadah.innerHTML = '';
             },
         };
     }
 
-    window.PenampilPdf = { buka: buka, tampilMemuat: tampilMemuat };
+    // Print PDF (bytes/Blob) lewat iframe tersembunyi — dialog print bawaan browser. Kalau
+    // browser menolak print dari iframe, PDF dibuka di tab baru untuk dicetak dari sana.
+    let urlCetakTerakhir = null;
+    function cetak(bytes) {
+        const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: 'application/pdf' });
+        if (urlCetakTerakhir) URL.revokeObjectURL(urlCetakTerakhir);
+        const url = urlCetakTerakhir = URL.createObjectURL(blob);
+        const lama = document.getElementById('ppdf-frame-cetak');
+        if (lama) lama.remove();
+        const frame = document.createElement('iframe');
+        frame.id = 'ppdf-frame-cetak';
+        frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+        frame.onload = function () {
+            setTimeout(function () {
+                try {
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                } catch (e) {
+                    window.open(url, '_blank');
+                }
+            }, 300);
+        };
+        frame.src = url;
+        document.body.appendChild(frame);
+    }
+
+    window.PenampilPdf = { buka: buka, tampilMemuat: tampilMemuat, cetak: cetak };
 })(window);
