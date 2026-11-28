@@ -1658,13 +1658,9 @@
     // terpisah / digabung). docs = { key: { label, html } }. Surat Tugas tidak ditawarkan.
     // opsi.word = { bisa: bool, catatan: 'teks keterangan' } — Word dibuat server dari data
     // tersimpan, jadi bisa dinonaktifkan (mis. form yang belum pernah disimpan).
-    // opsi.cetak = true menambah tab "Print" (semua dokumen terpilih dicetak sekaligus, SPD
-    // ikut) — format 'print'. opsi.judul mengganti judul popup. Tanpa opsi ini, popup sama
-    // seperti sebelumnya (dipakai Export di tabel rekap & modal Review).
-    // Mengembalikan Promise<{ keys: [...] (sudah berurutan), gabung: bool, format: 'pdf'|'word'|'print' } | null>.
+    // Mengembalikan Promise<{ keys: [...] (sudah berurutan), gabung: bool, format: 'pdf'|'word' } | null>.
     function pilihDokumenExport(docs, opsi) {
         const word = (opsi && opsi.word) || { bisa: false, catatan: '' };
-        const bisaCetak = !!(opsi && opsi.cetak);
         // Surat Tugas tidak diunduh; dokumen kosong (mis. Surat Pernyataan tanpa satu pun
         // pernyataan dicentang, ditandai [data-dokumen-kosong]) tidak ikut diexport.
         const keys = urutkanBerkas(Object.keys(docs).filter(function (k) {
@@ -1719,13 +1715,12 @@
             + '</style>';
 
         return Swal.fire({
-            title: (opsi && opsi.judul) || 'Export Dokumen',
+            title: 'Export Dokumen',
             html: gaya
                 // + '<div class="pde-sub">Pilih jenis file, dokumen, lalu cara unduhnya.</div>'
                 + '<div class="pde-tab" role="tablist" aria-label="Jenis file">'
                 + '<button type="button" role="tab" class="aktif" data-format="pdf" aria-selected="true"><i class="ti ti-file-type-pdf"></i>PDF</button>'
                 + '<button type="button" role="tab" data-format="word" aria-selected="false"' + (word.bisa ? '' : ' disabled title="' + esc(word.catatan) + '"') + '><i class="ti ti-file-word"></i>Word</button>'
-                + (bisaCetak ? '<button type="button" role="tab" data-format="print" aria-selected="false"><i class="ti ti-printer"></i>Print</button>' : '')
                 + '</div>'
                 + (word.catatan ? '<div class="pde-catatan"><i class="ti ti-info-circle"></i><span>' + esc(word.catatan) + '</span></div>' : '')
                 + '<div class="pde-kepala"><span class="pde-label">Dokumen</span><span class="pde-hitung"></span></div>'
@@ -1733,14 +1728,12 @@
                 + '<label class="pde-baris pde-semua"><input class="form-check-input" type="checkbox" id="pde-semua" checked><span>Pilih semua</span></label>'
                 + daftar
                 + '</div>'
-                + '<div class="pde-bagian-mode">'
                 + '<div class="pde-kepala"><span class="pde-label">Cara unduh</span></div>'
                 + '<div class="pde-mode">'
                 + '<label><input class="form-check-input" type="radio" name="pde-mode" value="pisah" checked>'
                 + '<span><strong>File terpisah</strong><small>1 file per dokumen</small></span></label>'
                 + '<label><input class="form-check-input" type="radio" name="pde-mode" value="gabung">'
                 + '<span><strong class="pde-teks-gabung">Gabung jadi 1 PDF</strong><small>Urut sesuai kelengkapan</small></span></label>'
-                + '</div>'
                 + '</div>',
             width: 460,
             showCancelButton: true,
@@ -1769,18 +1762,15 @@
                     semua.indeterminate = jumlah > 0 && jumlah < satuan.length;
                     hitung.textContent = jumlah + ' dari ' + satuan.length + ' dipilih';
                     tombol.disabled = jumlah === 0;
-                    // Print: semua dokumen terpilih dicetak sekaligus (tidak ada pilihan cara unduh).
-                    const cetak = format === 'print';
-                    popup.querySelector('.pde-bagian-mode').classList.toggle('d-none', cetak);
                     // Mode gabung: SPD tidak ikut — barisnya diredupkan + diberi keterangan.
-                    const gabung = !cetak && popup.querySelector('input[name="pde-mode"]:checked').value === 'gabung';
+                    const gabung = popup.querySelector('input[name="pde-mode"]:checked').value === 'gabung';
                     if (barisSpd) {
                         barisSpd.classList.toggle('pde-redup', gabung);
                         barisSpd.querySelector('.pde-catatan-spd').classList.toggle('d-none', !gabung);
                     }
                     const namaFormat = format === 'word' ? 'Word' : 'PDF';
                     teksGabung.textContent = 'Gabung jadi 1 ' + namaFormat;
-                    tombol.innerHTML = cetak ? '<i class="ti ti-printer me-1"></i> Print' : '<i class="ti ti-download me-1"></i> Export ' + namaFormat;
+                    tombol.innerHTML = '<i class="ti ti-download me-1"></i> Export ' + namaFormat;
                 }
 
                 popup.querySelectorAll('.pde-tab button').forEach(function (btn) {
@@ -1807,14 +1797,6 @@
             preConfirm: function () {
                 const popup = Swal.getPopup();
                 const format = popup.dataset.format || 'pdf';
-                if (format === 'print') {
-                    const semuaDipilih = Array.from(popup.querySelectorAll('.pde-cek:checked')).map(function (c) { return c.value; });
-                    if (!semuaDipilih.length) {
-                        Swal.showValidationMessage('Pilih minimal satu dokumen.');
-                        return false;
-                    }
-                    return { keys: semuaDipilih, gabung: true, format: 'print' };
-                }
                 const gabung = popup.querySelector('input[name="pde-mode"]:checked').value === 'gabung';
                 // Saat digabung jadi 1 file, SPD tidak ikut (seperti Surat Tugas).
                 const dipilih = Array.from(popup.querySelectorAll('.pde-cek:checked')).map(function (c) { return c.value; })
