@@ -1066,14 +1066,9 @@
                                 </button>
                                 <ul class="nav nav-pills mb-0" id="modal-review-tabs" role="tablist"></ul>
                             </div>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-primary" id="btn-review-print" title="Cetak dokumen yang sedang dilihat (Preview All = semua dokumen)">
-                                    <i class="ti ti-printer me-1"></i> Print
-                                </button>
-                                <button type="button" class="btn btn-primary" id="btn-review-export">
-                                    <i class="ti ti-file-export me-1"></i> Export
-                                </button>
-                            </div>
+                            <button type="button" class="btn btn-primary" id="btn-review-export">
+                                <i class="ti ti-file-export me-1"></i> Export
+                            </button>
                         </div>
                     </div>
                     <div id="modal-review-tab-content"></div>
@@ -3173,32 +3168,6 @@
                     paperSizeForReview(key), extraClassForReview(key), exportPdfUrlReview, csrfTokenReview
                 );
             }
-
-            // Print langsung — memakai PDF yang sama persis dengan hasil Export. Yang dicetak:
-            // dokumen di tab yang sedang dibuka, atau semua dokumen saat "Preview All".
-            const btnPrintReview = document.getElementById('btn-review-print');
-            btnPrintReview.addEventListener('click', async function () {
-                const keys = DokumenPerjadin.dokumenUntukCetak(reviewDocs, reviewActiveKey);
-                if (!keys.length) {
-                    swalError(reviewActiveKey === 'surat-tugas'
-                        ? 'Surat Tugas hanya pratinjau, tidak bisa dicetak dari sini (sama seperti Export).'
-                        : 'Tidak ada dokumen yang bisa dicetak.');
-                    return;
-                }
-                const labelAsli = btnPrintReview.innerHTML;
-                btnPrintReview.disabled = true;
-                btnPrintReview.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyiapkan...';
-                try {
-                    await DokumenPerjadin.cetakPdfHd(keys.map(function (key) {
-                        return { html: reviewDocs[key].html, paperSize: paperSizeForReview(key), extraClass: extraClassForReview(key) };
-                    }), namaFileDokumenReview(keys.length > 1 ? 'Dokumen Lengkap' : reviewDocs[keys[0]].label), cssUrlDokumenReview, exportPdfUrlReview, csrfTokenReview);
-                } catch (e) {
-                    swalError('Gagal menyiapkan print: ' + e.message);
-                } finally {
-                    btnPrintReview.disabled = false;
-                    btnPrintReview.innerHTML = labelAsli;
-                }
-            });
 
             // Export: pilih dokumen dulu (Surat Tugas tidak ditawarkan), tiap dokumen jadi PDF terpisah.
             btnReviewExport.addEventListener('click', async function () {

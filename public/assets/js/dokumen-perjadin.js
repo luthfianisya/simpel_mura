@@ -1889,46 +1889,15 @@
         return gabungan.save();
     }
 
-    // Dokumen yang boleh dicetak — aturannya sama dengan Export: Surat Tugas tidak, dokumen
-    // kosong (Surat Pernyataan tanpa pernyataan) tidak. activeKey = tab yang sedang dibuka;
-    // kosong (mode "Preview All") = semua dokumen, urut sesuai kelengkapan.
+    // Dokumen yang boleh dibuat PDF-nya (mis. untuk penampil PDF) — aturannya sama dengan
+    // Export: Surat Tugas tidak, dokumen kosong (Surat Pernyataan tanpa pernyataan) tidak.
+    // activeKey = satu dokumen tertentu; kosong = semua dokumen, urut sesuai kelengkapan.
     function dokumenUntukCetak(docs, activeKey) {
         const boleh = function (k) {
             return docs[k] && k !== 'surat-tugas' && String(docs[k].html || '').indexOf('data-dokumen-kosong') === -1;
         };
         if (activeKey) return boleh(activeKey) ? [activeKey] : [];
         return urutkanBerkas(Object.keys(docs).filter(boleh));
-    }
-
-    // Print langsung: PDF yang SAMA PERSIS dengan hasil Export (dibuat server, lihat
-    // buatPdfGabunganHd) dibuka di iframe tersembunyi lalu dialog print browser dipanggil.
-    // Kalau browser menolak print dari iframe, PDF-nya dibuka di tab baru untuk dicetak.
-    async function cetakPdfHd(items, title, cssUrl, exportUrl, csrfToken) {
-        const bytes = await buatPdfGabunganHd(items, title, cssUrl, exportUrl, csrfToken);
-        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-        const lama = document.getElementById('dokumen-cetak-frame');
-        if (lama) lama.remove();
-        const frame = document.createElement('iframe');
-        frame.id = 'dokumen-cetak-frame';
-        frame.title = title;
-        frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
-        await new Promise(function (resolve) {
-            frame.onload = function () {
-                setTimeout(function () {
-                    try {
-                        frame.contentWindow.focus();
-                        frame.contentWindow.print();
-                    } catch (e) {
-                        window.open(url, '_blank');
-                    }
-                    resolve();
-                }, 400);
-            };
-            frame.src = url;
-            document.body.appendChild(frame);
-        });
-        // Dibersihkan belakangan (dialog print bisa masih terbuka).
-        setTimeout(function () { frame.remove(); URL.revokeObjectURL(url); }, 10 * 60 * 1000);
     }
 
     window.DokumenPerjadin = {
@@ -1963,6 +1932,6 @@
         exportWord: exportWord,
         exportGabunganPdfHd: exportGabunganPdfHd,
         dokumenUntukCetak: dokumenUntukCetak,
-        cetakPdfHd: cetakPdfHd,
+        buatPdfGabunganHd: buatPdfGabunganHd,
     };
 })(window);

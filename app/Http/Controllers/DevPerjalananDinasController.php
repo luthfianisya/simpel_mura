@@ -8,15 +8,23 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Halaman uji coba khusus administrator ("(dev) Semua Perjalanan Dinas"): tempat mencoba
- * fitur yang belum dirilis ke pengguna biasa — saat ini export dokumen ke Word (.docx).
+ * fitur yang belum dirilis ke pengguna biasa — export dokumen ke Word (.docx) dan
+ * penampil PDF (lihat/print/unduh PDF di dalam halaman).
  */
 class DevPerjalananDinasController extends Controller
 {
     public function index()
     {
-        $daftarPerjalananDinas = PerjalananDinas::with(['pelaksana'])->latest()->get();
+        $daftarPerjalananDinas = PerjalananDinas::with([
+            'pemohon', 'pelaksana', 'penandatanganSt', 'ppk', 'bendahara', 'jenisKegiatan',
+            'rincianBiaya', 'pengeluaranRiil', 'kuitansi', 'suratPernyataan', 'laporan', 'dokumentasi',
+        ])->latest()->get();
+        // Data dokumen per baris untuk uji coba penampil PDF (sama seperti tabel rekap).
+        $dokumenDataById = $daftarPerjalananDinas->mapWithKeys(
+            fn ($pd) => [$pd->id_perjalanan_dinas => $pd->toPreviewData()]
+        );
 
-        return view('dev.perjalanan-dinas', compact('daftarPerjalananDinas'));
+        return view('dev.perjalanan-dinas', compact('daftarPerjalananDinas', 'dokumenDataById'));
     }
 
     public function word(PerjalananDinas $perjalananDinas, string $jenis, DokumenWord $dokumenWord): BinaryFileResponse
