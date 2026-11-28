@@ -4,6 +4,29 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/libs/datatables-fixedcolumns-bs5/fixedcolumns.bootstrap5.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/dokumen-perjadin.css') }}?v={{ filemtime(public_path('assets/css/dokumen-perjadin.css')) }}" />
     <style>
+        /* Modal Lihat dokumen: tab dokumen + Custom Preview di atas, isi = penampil PDF
+           (public/assets/js/penampil-pdf.js). Surat Tugas tetap pratinjau HTML ber-watermark. */
+        #modal-dokumen .modal-dialog { max-width: min(1200px, calc(100vw - 2rem)); }
+        #modal-dokumen .modal-content { height: calc(100vh - 3.5rem); }
+        #modal-dokumen .modal-body { flex: 1 1 auto; min-height: 0; padding: .75rem; }
+        #dokumen-wadah { height: 100%; }
+        .dokumen-st { height: 100%; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; border: 1px solid #d5dae5; }
+        .dokumen-st .dokumen-preview-pages { flex: 1; overflow: auto; border-radius: 0; }
+        .dokumen-info { display: flex; align-items: center; gap: .4rem; padding: .45rem .85rem; font-size: .8rem; background: #fff8e6; color: #8a6d1d; }
+        .dokumen-kosong { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; color: #8a8d93; background: #f1f0f2; border-radius: 10px; text-align: center; padding: 1rem; }
+        .dokumen-kosong i { font-size: 2rem; }
+        .custom-preview-menu { min-width: 260px; }
+        .custom-preview-judul { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #8a8d93; }
+        .custom-preview-hitung { font-size: .75rem; color: #8a8d93; }
+        .custom-preview-menu .form-check { margin: 0; padding: .4rem 1rem .4rem 2.6rem; cursor: pointer; }
+        .custom-preview-menu .form-check:hover { background: rgba(37, 99, 235, .06); }
+        .custom-preview-menu .form-check-label { cursor: pointer; width: 100%; }
+        .custom-preview-menu .custom-preview-semua { font-weight: 600; border-bottom: 1px solid rgba(0, 0, 0, .06); }
+        .dark-style .dokumen-st { border-color: #434968; }
+        .dark-style .dokumen-info { background: #3d3520; color: #e8c872; }
+        .dark-style .dokumen-kosong { background: #1c1f2e; color: #a0a6c8; }
+        .dark-style .custom-preview-menu .custom-preview-semua { border-color: #434968; }
+
         /* Badge jenis perjadin: sengaja bukan kuning/hijau supaya tidak tertukar dengan badge
            status (Draft = kuning, Selesai = hijau). */
         .badge-jenis-biasa { background-color: #e0f5f3; color: #0f8f84; }
@@ -285,31 +308,49 @@
     </div>
 </div>
 
-{{-- Modal Lihat/Export dokumen perjalanan dinas --}}
+{{-- Modal Lihat/Export dokumen perjalanan dinas: tab per dokumen + Custom Preview (centang
+     dokumen yang mau ditampilkan sekaligus). Isinya ditampilkan lewat penampil PDF — PDF-nya
+     sama persis dengan hasil Export; print & unduh dari toolbar penampil ikut dokumen yang tampil. --}}
 <div class="modal fade" id="modal-dokumen" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title mb-0" id="modal-dokumen-title">Dokumen Perjalanan Dinas</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            {{-- Toolbar di luar .modal-body supaya tetap di atas (tidak ikut ter-scroll) saat pratinjau di-scroll. --}}
-            <div class="px-4 py-3 border-bottom">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <div class="d-flex align-items-center flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-preview-semua">
-                            <i class="ti ti-stack-2 me-1"></i> Preview All
-                        </button>
-                        <ul class="nav nav-pills mb-0" id="dokumen-tabs" role="tablist"></ul>
-                    </div>
-                    <button type="button" class="btn btn-primary" id="btn-export-pdf">
+            <div class="modal-header pb-2">
+                <div>
+                    <h5 class="modal-title mb-0" id="modal-dokumen-title">Dokumen Perjalanan Dinas</h5>
+                    <small class="text-muted" id="modal-dokumen-sub"></small>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-primary" id="btn-export-pdf" title="Unduh dokumen sebagai PDF atau Word">
                         <i class="ti ti-file-export me-1"></i> Export
                     </button>
+                    <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="px-4 py-2 border-bottom">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" id="btn-custom-preview"
+                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                            <i class="ti ti-stack-2 me-1"></i> Custom Preview
+                        </button>
+                        <div class="dropdown-menu p-0 custom-preview-menu">
+                            <div class="d-flex align-items-center justify-content-between px-3 pt-3 pb-1">
+                                <span class="custom-preview-judul">Dokumen yang ditampilkan</span>
+                                <span class="custom-preview-hitung" id="custom-preview-hitung"></span>
+                            </div>
+                            <div id="custom-preview-pilihan" class="py-1"></div>
+                            <div class="d-flex justify-content-end p-2 border-top">
+                                <button type="button" class="btn btn-sm btn-primary" id="btn-custom-preview-tampilkan">
+                                    <i class="ti ti-eye me-1"></i> Tampilkan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <ul class="nav nav-pills mb-0" id="dokumen-tabs" role="tablist"></ul>
                 </div>
             </div>
             <div class="modal-body">
-                <div id="dokumen-tab-content"></div>
-                <div id="dokumen-preview-all" class="dokumen-preview-pages d-none"></div>
+                <div id="dokumen-wadah"></div>
             </div>
         </div>
     </div>
@@ -357,6 +398,7 @@
     <script src="{{ asset('assets/vendor/libs/datatables-fixedcolumns/datatables.fixedcolumns.js') }}"></script>
     <script src="{{ asset('assets/vendor/libs/datatables-fixedcolumns-bs5/fixedcolumns.bootstrap5.js') }}"></script>
     <script src="{{ asset('assets/js/dokumen-perjadin.js') }}?v={{ filemtime(public_path('assets/js/dokumen-perjadin.js')) }}"></script>
+    <script src="{{ asset('assets/js/penampil-pdf.js') }}?v={{ filemtime(public_path('assets/js/penampil-pdf.js')) }}"></script>
 
     <script>
         window.dokumenDataByRow = @json($dokumenDataById);
@@ -475,11 +517,15 @@
             const modalEl = document.getElementById('modal-dokumen');
             const dokumenModal = new bootstrap.Modal(modalEl);
             const tabsEl = document.getElementById('dokumen-tabs');
-            const contentEl = document.getElementById('dokumen-tab-content');
-            const previewAllEl = document.getElementById('dokumen-preview-all');
-            const btnPreviewSemua = document.getElementById('btn-preview-semua');
+            const wadahDokumen = document.getElementById('dokumen-wadah');
+            const btnCustomPreview = document.getElementById('btn-custom-preview');
+            const pilihanCustomEl = document.getElementById('custom-preview-pilihan');
+            const hitungCustomEl = document.getElementById('custom-preview-hitung');
+            const btnCustomTampilkan = document.getElementById('btn-custom-preview-tampilkan');
             let currentDocs = {};
-            let currentActiveKey = null;
+            let cachePdf = {};      // kunci dokumen / 'custom:a,b' -> Promise<bytes PDF>
+            let penampil = null;
+            let tampilKe = 0;       // menandai permintaan tampil terbaru (hasil yang telat diabaikan)
             let currentData = null;
             let currentId = null;
             const urlWordTemplate = '{{ route("perjalanan-dinas.word", "__ID__") }}';
@@ -517,40 +563,123 @@
                 return '';
             }
 
-            function tampilkanTabDokumen(key) {
-                tabsEl.querySelectorAll('.nav-link').forEach(function (b) { b.classList.toggle('active', b.dataset.key === key); });
-                btnPreviewSemua.classList.remove('active');
-                previewAllEl.classList.add('d-none');
-                contentEl.classList.remove('d-none');
-                contentEl.querySelectorAll('.dokumen-preview-pages').forEach(function (p) { p.classList.add('d-none'); });
-                const pane = contentEl.querySelector('[data-key="' + key + '"]');
-                if (pane) {
-                    pane.classList.remove('d-none');
-                    DokumenPerjadin.applyPageMinHeights(pane);
-                }
-                currentActiveKey = key;
+            const cssUrlDokumenPratinjau = '{{ asset("assets/css/dokumen-perjadin.css") }}?v={{ filemtime(public_path("assets/css/dokumen-perjadin.css")) }}';
+            const exportPdfUrlPratinjau = '{{ route("dokumen.export-pdf") }}';
+            const csrfTokenPratinjau = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            function dokumenKosong(key) {
+                return String(currentDocs[key].html || '').indexOf('data-dokumen-kosong') !== -1;
             }
 
-            function tampilkanPreviewSemua() {
-                previewAllEl.innerHTML = Object.keys(currentDocs).map(function (key) {
-                    return DokumenPerjadin.renderPaginated(currentDocs[key].html, paperClassFor(key));
-                }).join('<div class="mb-4"></div>');
-                tabsEl.querySelectorAll('.nav-link').forEach(function (b) { b.classList.remove('active'); });
-                btnPreviewSemua.classList.add('active');
-                contentEl.classList.add('d-none');
-                previewAllEl.classList.remove('d-none');
-                DokumenPerjadin.applyPageMinHeights(previewAllEl);
-                currentActiveKey = null;
+            function itemPdf(keys) {
+                return keys.map(function (k) { return { html: currentDocs[k].html, paperSize: paperSizeFor(k), extraClass: extraClassFor(k) }; });
             }
+
+            // PDF per tampilan dibuat sekali lalu disimpan selama modal terbuka.
+            function ambilPdf(kunci) {
+                if (!cachePdf[kunci]) {
+                    const keys = kunci.indexOf('custom:') === 0 ? kunci.slice(7).split(',') : [kunci];
+                    cachePdf[kunci] = DokumenPerjadin.buatPdfGabunganHd(itemPdf(keys), namaFileDokumen('Preview'),
+                        cssUrlDokumenPratinjau, exportPdfUrlPratinjau, csrfTokenPratinjau);
+                    cachePdf[kunci].catch(function () { delete cachePdf[kunci]; });
+                }
+                return cachePdf[kunci];
+            }
+
+            function tutupPenampil() {
+                if (penampil) { penampil.tutup(); penampil = null; }
+            }
+
+            async function tampilkanDokumen(kunci) {
+                const ke = ++tampilKe;
+                const custom = kunci.indexOf('custom:') === 0;
+                tabsEl.querySelectorAll('.nav-link').forEach(function (b) { b.classList.toggle('active', b.dataset.key === kunci); });
+                btnCustomPreview.classList.toggle('active', custom);
+                tutupPenampil();
+
+                // Surat Tugas: hanya pratinjau (ber-watermark), tidak dibuat PDF.
+                if (kunci === 'surat-tugas') {
+                    wadahDokumen.innerHTML = '<div class="dokumen-st">'
+                        + '<div class="dokumen-info"><i class="ti ti-info-circle"></i> Surat Tugas hanya pratinjau, tidak bisa dicetak atau diunduh.</div>'
+                        + '<div class="dokumen-preview-pages">' + DokumenPerjadin.renderPaginated(currentDocs[kunci].html, paperClassFor(kunci)) + '</div></div>';
+                    DokumenPerjadin.applyPageMinHeights(wadahDokumen);
+                    return;
+                }
+                if (!custom && dokumenKosong(kunci)) {
+                    wadahDokumen.innerHTML = '<div class="dokumen-kosong"><i class="ti ti-file-off"></i><div>Tidak ada surat pernyataan yang dicentang.</div></div>';
+                    return;
+                }
+
+                PenampilPdf.tampilMemuat(wadahDokumen, 'Menyiapkan PDF...');
+                try {
+                    const bytes = await ambilPdf(kunci);
+                    if (ke !== tampilKe) return;
+                    const label = custom
+                        ? (kunci.slice(7).split(',').length === DokumenPerjadin.dokumenUntukCetak(currentDocs, null).length ? 'Dokumen Lengkap' : 'Dokumen Pilihan')
+                        : currentDocs[kunci].label;
+                    penampil = await PenampilPdf.buka(wadahDokumen, bytes, { namaFile: namaFileDokumen(label) });
+                    if (ke !== tampilKe) tutupPenampil();
+                } catch (e) {
+                    if (ke !== tampilKe) return;
+                    wadahDokumen.innerHTML = '<div class="dokumen-kosong"><i class="ti ti-alert-triangle"></i><div>Gagal menyiapkan PDF: '
+                        + DokumenPerjadin.esc(e.message) + '</div></div>';
+                }
+            }
+
+            // ----- Custom Preview: centang dokumen yang mau ditampilkan sekaligus (tanpa Surat
+            // Tugas & pernyataan kosong), urut sesuai kelengkapan, awalnya tercentang semua. -----
+            function isiPilihanCustom() {
+                const keys = DokumenPerjadin.dokumenUntukCetak(currentDocs, null);
+                pilihanCustomEl.innerHTML = '<label class="form-check custom-preview-semua"><input type="checkbox" class="form-check-input" id="custom-preview-cek-semua" checked>'
+                    + '<span class="form-check-label">Pilih semua</span></label>'
+                    + keys.map(function (k) {
+                        return '<label class="form-check"><input type="checkbox" class="form-check-input custom-preview-cek" value="' + k + '" checked>'
+                            + '<span class="form-check-label">' + DokumenPerjadin.esc(currentDocs[k].label) + '</span></label>';
+                    }).join('');
+                sinkronPilihanCustom();
+            }
+
+            function dipilihCustom() {
+                return Array.from(pilihanCustomEl.querySelectorAll('.custom-preview-cek:checked')).map(function (c) { return c.value; });
+            }
+
+            function sinkronPilihanCustom() {
+                const semua = pilihanCustomEl.querySelectorAll('.custom-preview-cek');
+                const jumlah = dipilihCustom().length;
+                const cekSemua = document.getElementById('custom-preview-cek-semua');
+                cekSemua.checked = jumlah === semua.length;
+                cekSemua.indeterminate = jumlah > 0 && jumlah < semua.length;
+                hitungCustomEl.textContent = jumlah + ' dari ' + semua.length;
+                btnCustomTampilkan.disabled = jumlah === 0;
+            }
+
+            pilihanCustomEl.addEventListener('change', function (e) {
+                if (e.target.id === 'custom-preview-cek-semua') {
+                    pilihanCustomEl.querySelectorAll('.custom-preview-cek').forEach(function (c) { c.checked = e.target.checked; });
+                }
+                sinkronPilihanCustom();
+            });
+
+            btnCustomTampilkan.addEventListener('click', function () {
+                const keys = dipilihCustom();
+                if (!keys.length) return;
+                bootstrap.Dropdown.getOrCreateInstance(btnCustomPreview).hide();
+                tampilkanDokumen('custom:' + keys.join(','));
+            });
+
+            tabsEl.addEventListener('click', function (e) {
+                const btn = e.target.closest('.nav-link');
+                if (btn) tampilkanDokumen(btn.dataset.key);
+            });
 
             window.openDokumenModal = function (id) {
                 const data = window.dokumenDataByRow[id];
                 if (!data) return;
                 currentData = data;
                 currentId = id;
+                cachePdf = {};
 
                 const butuhSpd = data.jenis_perjadin === 'biasa' || data.jenis_perjadin === 'dalam_kota_lebih_8_jam';
-
                 currentDocs = { 'surat-tugas': { label: 'Surat Tugas', html: DokumenPerjadin.renderSuratTugas(data) } };
                 if (butuhSpd) {
                     currentDocs['spd'] = { label: 'SPD', html: DokumenPerjadin.renderSpd(data) };
@@ -561,55 +690,22 @@
                 currentDocs['pernyataan'] = { label: 'Pernyataan', html: DokumenPerjadin.renderPernyataan(data) };
                 currentDocs['laporan'] = { label: 'Laporan', html: DokumenPerjadin.renderLaporan(data) };
 
-                tabsEl.innerHTML = '';
-                contentEl.innerHTML = '';
-                previewAllEl.innerHTML = '';
-                previewAllEl.classList.add('d-none');
-                contentEl.classList.remove('d-none');
-
-                let first = true;
-                Object.keys(currentDocs).forEach(function (key) {
-                    const doc = currentDocs[key];
-
-                    const li = document.createElement('li');
-                    li.className = 'nav-item';
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'nav-link' + (first ? ' active' : '');
-                    btn.dataset.key = key;
-                    btn.textContent = doc.label;
-                    btn.addEventListener('click', function () {
-                        tampilkanTabDokumen(key);
-                    });
-                    li.appendChild(btn);
-                    tabsEl.appendChild(li);
-
-                    const pane = document.createElement('div');
-                    pane.className = 'dokumen-preview-pages' + (first ? '' : ' d-none');
-                    pane.dataset.key = key;
-                    pane.innerHTML = DokumenPerjadin.renderPaginated(doc.html, paperClassFor(key));
-                    contentEl.appendChild(pane);
-
-                    first = false;
-                });
-
-                currentActiveKey = Object.keys(currentDocs)[0];
-                document.getElementById('modal-dokumen-title').textContent = 'Dokumen — ' + (data.no_surat_tugas || data.perihal || '-');
-
+                document.getElementById('modal-dokumen-sub').textContent =
+                    ((data.pelaksana && data.pelaksana.nama) || '-') + (data.no_surat_tugas ? ' · ' + data.no_surat_tugas : '');
+                tabsEl.innerHTML = Object.keys(currentDocs).map(function (key) {
+                    return '<li class="nav-item"><button type="button" class="nav-link" data-key="' + key + '">'
+                        + DokumenPerjadin.esc(currentDocs[key].label) + '</button></li>';
+                }).join('');
+                isiPilihanCustom();
                 dokumenModal.show();
-                modalEl.addEventListener('shown.bs.modal', function onShown() {
-                    modalEl.removeEventListener('shown.bs.modal', onShown);
-                    const activePane = contentEl.querySelector('[data-key="' + currentActiveKey + '"]');
-                    if (activePane) DokumenPerjadin.applyPageMinHeights(activePane);
-                });
+                tampilkanDokumen('surat-tugas');
             };
 
-            btnPreviewSemua.addEventListener('click', function () {
-                if (btnPreviewSemua.classList.contains('active')) {
-                    tampilkanTabDokumen(Object.keys(currentDocs)[0]);
-                } else {
-                    tampilkanPreviewSemua();
-                }
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                tampilKe++;
+                tutupPenampil();
+                wadahDokumen.innerHTML = '';
+                cachePdf = {};
             });
 
             const btnExportPdf = document.getElementById('btn-export-pdf');
