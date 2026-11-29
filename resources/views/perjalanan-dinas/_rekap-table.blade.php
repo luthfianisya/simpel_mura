@@ -619,8 +619,8 @@
                     if (ke !== tampilKe) tutupPenampil();
                 } catch (e) {
                     if (ke !== tampilKe) return;
-                    wadahDokumen.innerHTML = '<div class="dokumen-kosong"><i class="ti ti-alert-triangle"></i><div>Gagal menyiapkan PDF: '
-                        + DokumenPerjadin.esc(e.message) + '</div></div>';
+                    wadahDokumen.innerHTML = '<div class="dokumen-kosong"><i class="ti ti-alert-triangle"></i><div>PDF belum bisa ditampilkan. '
+                        + DokumenPerjadin.esc(pesanUntukPengguna(e, 'Silakan tutup lalu buka lagi; jika masih gagal, hubungi admin.')) + '</div></div>';
                 }
             }
 
@@ -750,7 +750,7 @@
                         }
                     }
                 } catch (e) {
-                    swalError('Gagal export ' + (pilihan.format === 'word' ? 'Word' : 'PDF') + ': ' + e.message);
+                    swalError(pesanUntukPengguna(e, 'Silakan coba lagi; jika masih gagal, hubungi admin.'), 'Export ' + (pilihan.format === 'word' ? 'Word' : 'PDF') + ' gagal');
                 } finally {
                     btnExportPdf.disabled = false;
                     btnExportPdf.innerHTML = labelAsli;

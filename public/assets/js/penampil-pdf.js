@@ -32,7 +32,9 @@
                 };
                 skrip.onerror = function () {
                     janjiPdfJs = null;
-                    reject(new Error('Gagal memuat penampil PDF. Periksa koneksi internet lalu coba lagi.'));
+                    const e = new Error('Penampil PDF tidak dapat dimuat. Periksa koneksi internet Anda, lalu coba lagi.');
+                    e.pengguna = true;
+                    reject(e);
                 };
                 document.head.appendChild(skrip);
             });

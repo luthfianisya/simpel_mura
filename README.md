@@ -47,6 +47,10 @@ Fitur pendukung di wizard:
 - **Pratinjau langsung** setiap dokumen di samping formulir, tampil per lembar seperti print preview. *(Uji coba khusus administrator:* lembar pratinjau berukuran kertas asli lalu diperkecil proporsional sesuai lebar kolom, jadi susunan isinya tidak berubah mengikuti lebar jendela. Lihat `pratinjauUkuranTetap` & `skalaTetap` di `wizard.blade.php`.)
 - **Penampil PDF** di modal Lihat dokumen & modal Review: tab per dokumen (urut kelengkapan dari kanan ke kiri, Kuitansi paling kanan), **Custom Preview** (centang dokumen yang mau ditampilkan sekaligus), toolbar thumbnail/halaman/zoom/putar/cari/print/unduh/layar penuh. PDF-nya sama persis dengan hasil Export.
 - **Simpan draft kapan saja**, lalu **Selesai** saat data lengkap. Perjadin yang sudah selesai bisa **dibuka kembali** oleh pemiliknya.
+- **Auto save**: setiap perubahan di form disimpan otomatis sebagai draft di belakang layar, 2 detik setelah user berhenti mengisi. User tidak perlu menunggu, dan indikator kecil di samping tombol Kembali menampilkan "Menyimpan…", "Tersimpan 10.32", atau "Gagal menyimpan · Coba lagi".
+  - Cara kerja (lihat `simpanDraftAjax` & `jadwalkanAutoSimpan` di `wizard.blade.php`): perubahan dideteksi dari "jejak" isi form (semua field + file baru), dan kiriman diantre supaya draft baru tidak tercipta dua kali. Kiriman pertama membuat record, berikutnya jadi update. Tombol Simpan Draft/Selesai menunggu auto save yang sedang jalan.
+  - Kalau masih ada perubahan yang belum tersimpan, browser meminta konfirmasi saat halaman ditutup.
+  - Draft baru langsung tercipta begitu ada isian pertama.
 - **Mitra baru** bisa diketik langsung di dropdown pelaksana (otomatis dibuat saat disimpan).
 - **Pengeluaran Riil** disusun dari isian per bagian (Transportasi / Transport lokal / Menginap, moda, dari, ke, PP, tanggal), atau ditulis bebas. Kartu bisa disalin.
 - **Dokumentasi foto**: unggah banyak foto, urutkan dengan drag, beri caption, **potong/putar** (Cropper.js), dan atur **ukuran foto** di Laporan (30–100%, rasio terkunci).
@@ -162,14 +166,18 @@ public/assets/
   js/penampil-pdf.js                # penampil PDF (window.PenampilPdf) untuk modal Lihat/Review
   css/dokumen-perjadin.css          # ★ gaya lembar dokumen (dipakai preview, print & PDF)
   css/mode-gelap.css                # penyesuaian komponen untuk mode malam + gaya saklar tema
+  css/notifikasi.css                # tampilan notifikasi toastr (kartu putih, ikon, garis aksen)
+  js/sweetalert-helpers.js          # swalToast/swalError/swalWarning + penerjemah error (errorDariRespons, pesanUntukPengguna)
   vendor/                           # template UI (core.css, theme-default.css, *-dark.css)
 resources/
   fonts/                            # Bookman Old Style (BOOKOS*.TTF) untuk PDF di server Linux
   views/
     layouts/app.blade.php           # layout utama (pemilih tema ada di <head>)
+    errors/                         # halaman error ramah (403, 404, 413, 419, 429, 500, 503)
     components/                     # sidebar, navbar, breadcrumb, footer
     perjalanan-dinas/wizard.blade.php   # ★ formulir bertahap + seluruh JS-nya
     perjalanan-dinas/_rekap-table.blade.php  # tabel rekap + modal Lihat dokumen (penampil PDF, Custom Preview, Export)
+lang/id/                            # pesan validasi & login bahasa Indonesia + nama field (attributes)
 routes/web.php                      # semua rute (grup auth & grup administrator)
 tests/Feature/                      # tes Pest per fitur
 ```
@@ -299,6 +307,8 @@ php artisan config:cache && php artisan route:cache   # opsional
 - Composer di hosting dijalankan lewat `php ~/composer.phar ...` bila perintah `composer` tidak tersedia.
 - Jika `git pull` gagal karena `composer.json`/`composer.lock` berubah di server, kembalikan dulu dengan `git checkout -- composer.json composer.lock`.
 - Batas upload foto di aplikasi 10 MB per file. Kalau hosting membatasi lebih kecil, naikkan `upload_max_filesize` dan `post_max_size` di pengaturan PHP hosting.
+- Foto dokumentasi dikompres otomatis di browser saat dipilih (`kompresFoto` di `wizard.blade.php`): sisi terpanjang maks. 2000 px, JPEG kualitas 0,85, biasanya ±300 KB–1 MB per foto. Tujuannya supaya total kiriman form tidak melewati `post_max_size`. File PDF dan foto yang sudah kecil tidak diubah.
+- Kalau kiriman tetap melewati `post_max_size`, `PostTooLargeException` ditangani di `bootstrap/app.php` dan user melihat pesan "Data terlalu besar" yang menyebut batas server, bukan halaman error mentah.
 
 ### Docker (mis. Render)
 
@@ -329,6 +339,11 @@ php artisan config:cache && php artisan route:cache   # opsional
 - `public/assets/js/forms-selects.js` meng-inisialisasi semua elemen ber-class `select2` saat halaman siap. Select2 buatan sendiri jangan diberi class `select2`, atau inisialisasi di dalam `$(function () { ... })` setelahnya.
 - Elemen yang dibuat lewat JS di mode **view** dikunci oleh blok terakhir di `wizard.blade.php`. Tambahkan elemen baru sebelum blok itu.
 - Mode malam: `<html>` diberi class `dark-style` dan stylesheet tema ditukar ke versi `-dark` (`window.SimpelTema` di `layouts/app.blade.php`, saklar `#saklar-tema` di `components/navbar.blade.php`; pilihan tersimpan di localStorage `simpel-tema`). Warna yang ditulis manual di halaman perlu padanan di `public/assets/css/mode-gelap.css`. Lembar dokumen sengaja tetap putih.
+- **Pesan error untuk user** harus berbahasa Indonesia yang sederhana, formal, dan memberi solusi bila ada. Pesan teknis (status HTTP, "Failed to fetch", pesan bawaan Laravel berbahasa Inggris) tidak boleh tampil apa adanya.
+  - Validasi: `lang/id/validation.php`. `config/app.php` memakai `locale = 'id'` langsung, tidak lewat `APP_LOCALE`. Field baru sebaiknya ditambahkan ke `attributes` agar namanya tampil rapi.
+  - Halaman error: `resources/views/errors/*.blade.php`.
+  - Error AJAX: `bootstrap/app.php` mengubah pesan JSON 401/403/404/419/429/5xx menjadi kalimat ramah. Pesan 5xx tetap detail saat `APP_DEBUG=true`.
+  - Di JS: setelah `fetch` yang gagal, gunakan `throw await errorDariRespons(res)`. Di `catch`, tampilkan `swalError(pesanUntukPengguna(e, 'cadangan'), 'Judul singkat apa yang gagal')`. Untuk peringatan, gunakan `swalWarning(pesan, judul)`.
 
 **Dokumentasi**
 

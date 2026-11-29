@@ -78,7 +78,9 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // SIMPEL seluruhnya berbahasa Indonesia: pesan validasi/login diambil dari lang/id.
+    // Sengaja tidak membaca APP_LOCALE supaya tidak perlu mengubah .env di hosting.
+    'locale' => 'id',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

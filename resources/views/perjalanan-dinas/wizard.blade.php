@@ -312,6 +312,26 @@
             background-color: #dff7e9 !important;
             color: #28c76f !important;
         }
+
+        /* Indikator auto save di samping tombol Kembali: teks kecil + ikon, tanpa kotak. */
+        .status-auto-simpan {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.8125rem;
+            color: var(--bs-secondary-color, #8a8d93);
+            white-space: nowrap;
+            transition: opacity 0.2s ease;
+        }
+        .status-auto-simpan:empty { display: none; }
+        .status-auto-simpan .ti { font-size: 1.05rem; }
+        .status-auto-simpan.tersimpan .ti { color: #28c76f; }
+        .status-auto-simpan.gagal { color: #ea5455; }
+        .status-auto-simpan .spinner-border { width: 0.85rem; height: 0.85rem; border-width: 0.13em; }
+        .status-auto-simpan a { color: inherit; text-decoration: underline; cursor: pointer; }
+        @media (max-width: 575.98px) {
+            .status-auto-simpan .label-auto-simpan { display: none; }
+        }
     </style>
 @endpush
 
@@ -322,6 +342,10 @@
             <p class="text-muted mb-0">{{ $jenisLabel }}</p>
         </div>
         <div class="d-flex align-items-center gap-2">
+            @if ($mode !== 'view' && $pemohonPegawai)
+                {{-- Indikator auto save (lihat jadwalkanAutoSimpan di script bawah). --}}
+                <span id="status-auto-simpan" class="status-auto-simpan me-2" aria-live="polite"></span>
+            @endif
             <a href="{{ route('dashboard') }}" class="btn btn-outline-primary d-inline-flex align-items-center gap-1">
                 <i class="ti ti-arrow-left ti-sm"></i> Kembali
             </a>
@@ -1260,31 +1284,63 @@
             // form disesuaikan dengan hasil simpan (draft baru -> mode edit, nomor SPD final,
             // file dokumentasi baru jadi file tersimpan) supaya simpan berikutnya tidak dobel.
             let sedangMenyimpan = false;
+            let janjiSimpan = null;
             function toastSimpan(judul, ikon, durasi) {
                 if (typeof swalToast === 'function') return swalToast(judul, ikon, durasi);
                 return Swal.fire({ toast: true, position: 'top-end', icon: ikon || 'success', title: judul, showConfirmButton: false, timer: durasi || 2500 });
             }
-            async function simpanDraftAjax(tombol) {
-                if (sedangMenyimpan) return;
+
+            // Antre: kalau ada simpan (otomatis/manual) yang masih jalan, tunggu selesai dulu
+            // baru kirim lagi. Penting untuk draft baru: kiriman pertama membuat record,
+            // kiriman berikutnya harus jadi update (bukan membuat record kedua).
+            async function simpanDraftAjax(tombol, opsi) {
+                while (janjiSimpan) {
+                    try { await janjiSimpan; } catch (e) {}
+                }
+                const janji = jalankanSimpanDraft(tombol, opsi || {});
+                janjiSimpan = janji;
+                try {
+                    return await janji;
+                } finally {
+                    if (janjiSimpan === janji) janjiSimpan = null;
+                }
+            }
+
+            async function jalankanSimpanDraft(tombol, opsi) {
+                const otomatis = !!opsi.otomatis;
+                clearTimeout(timerAutoSimpan);
                 sedangMenyimpan = true;
                 const labelAsli = tombol ? tombol.innerHTML : '';
                 if (tombol) {
                     tombol.disabled = true;
                     tombol.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
                 }
+                tampilkanStatusAutoSimpan('menyimpan');
                 statusDraftInput.value = 'draft_sesi1';
+
+                // Keadaan form saat dikirim — dipakai untuk tahu apakah user mengubah sesuatu
+                // selama kiriman berjalan (kalau ya, perubahan itu disimpan di putaran berikutnya).
+                const jejakTerkirim = jejakForm();
+                const dokumentasiTerkirim = dokumentasiBaru();
+                const noSpdTerkirim = (typeof noSpdInput !== 'undefined' && noSpdInput) ? noSpdInput.value : null;
+                let berhasil = false;
                 try {
                     const res = await fetch(form.action, {
                         method: 'POST',
                         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                         body: new FormData(form),
                     });
-                    const data = await res.json().catch(function () { return {}; });
                     if (!res.ok) {
-                        const pesan = data.errors ? Object.values(data.errors).flat()[0] : (data.message || 'Gagal menyimpan draft.');
-                        toastSimpan(pesan, 'error', 4000);
+                        const pesan = (await errorDariRespons(res)).message;
+                        tampilkanStatusAutoSimpan('gagal', pesan);
+                        // Auto save: notifikasi gagal cukup sekali per pesan yang sama, biar tidak ramai.
+                        if (!otomatis || pesan !== pesanGagalTerakhir) swalError(pesan, 'Draft belum tersimpan');
+                        pesanGagalTerakhir = pesan;
                         return;
                     }
+                    const data = await res.json().catch(function () { return {}; });
+                    pesanGagalTerakhir = '';
+                    const berubahSelamaKirim = jejakForm() !== jejakTerkirim;
 
                     if (form.dataset.mode !== 'edit') {
                         form.dataset.mode = 'edit';
@@ -1300,7 +1356,10 @@
                     if (data.edit_url) history.replaceState(null, '', data.edit_url + window.location.hash);
                     idPerjalananDinasIni = data.id;
 
-                    if (typeof noSpdInput !== 'undefined' && noSpdInput) {
+                    // Nomor SPD dari server hanya dipasang kalau user tidak sedang mengubahnya.
+                    let adaPerubahanTampilan = !otomatis;
+                    if (noSpdTerkirim !== null && noSpdInput.value === noSpdTerkirim) {
+                        if ((data.no_spd || '') !== noSpdInput.value) adaPerubahanTampilan = true;
                         noSpdTersimpan = data.no_spd || null;
                         noSpdInput.value = data.no_spd || '';
                         if (noSpdSumberInput) noSpdSumberInput.value = '';
@@ -1311,26 +1370,152 @@
                     dokumentasiDestroyUrlTemplate = data.dokumentasi_destroy_url;
                     dokumentasiCaptionUrlTemplate = data.dokumentasi_caption_url;
                     dokumentasiFileUrlTemplate = data.dokumentasi_file_url;
-                    daftarDokumentasi = (data.dokumentasi || []).map(function (d) {
-                        return { lama: true, id: d.id, nama_file: d.nama_file, url: d.url, caption: d.caption, skala: d.skala || 100, lebar: d.lebar, tinggi: d.tinggi };
-                    });
-                    sinkronDokumentasiKeForm();
-                    renderDokumentasiList();
-                    renderAllPreviews();
+                    // Foto baru yang ikut terkirim sekarang sudah tersimpan (jadi foto "lama").
+                    // Foto yang dipilih SELAMA kiriman berjalan tetap dipertahankan sebagai foto baru.
+                    if (dokumentasiTerkirim.length || !otomatis) {
+                        const dipilihBelakangan = daftarDokumentasi.filter(function (item) {
+                            return !item.lama && dokumentasiTerkirim.indexOf(item) === -1;
+                        });
+                        daftarDokumentasi = (data.dokumentasi || []).map(function (d) {
+                            return { lama: true, id: d.id, nama_file: d.nama_file, url: d.url, caption: d.caption, skala: d.skala || 100, lebar: d.lebar, tinggi: d.tinggi };
+                        }).concat(dipilihBelakangan);
+                        sinkronDokumentasiKeForm();
+                        renderDokumentasiList();
+                        adaPerubahanTampilan = true;
+                    }
+                    if (adaPerubahanTampilan) renderAllPreviews();
                     updateStepperStatus();
 
-                    toastSimpan(data.pesan || 'Draft tersimpan');
-                    if (data.peringatan) setTimeout(function () { toastSimpan(data.peringatan, 'warning', 6000); }, 2600);
+                    // Kalau form tidak berubah selama kiriman, keadaan sekarang = tersimpan.
+                    // Kalau berubah, biarkan "belum tersimpan" supaya putaran berikutnya jalan.
+                    jejakTersimpan = berubahSelamaKirim ? jejakTerkirim : jejakForm();
+                    pernahTersimpan = true;
+                    berhasil = true;
+
+                    if (!otomatis) toastSimpan(data.pesan || 'Draft tersimpan');
+                    if (data.peringatan) setTimeout(function () { swalWarning(data.peringatan, 'Nomor SPD berubah'); }, otomatis ? 0 : 2600);
                 } catch (e) {
                     console.error(e);
-                    toastSimpan('Gagal menyimpan draft. Periksa koneksi lalu coba lagi.', 'error', 4000);
+                    const pesan = navigator.onLine === false
+                        ? 'Koneksi internet terputus. Perubahan akan disimpan otomatis begitu koneksi kembali.'
+                        : pesanUntukPengguna(e, 'Silakan coba lagi; jika masih gagal, hubungi admin.');
+                    tampilkanStatusAutoSimpan('gagal', pesan);
+                    if (!otomatis) swalError(pesan, 'Draft belum tersimpan');
                 } finally {
                     sedangMenyimpan = false;
                     if (tombol) {
                         tombol.disabled = false;
                         tombol.innerHTML = labelAsli;
                     }
+                    if (berhasil) {
+                        if (jejakForm() !== jejakTersimpan) jadwalkanAutoSimpan();
+                        else tampilkanStatusAutoSimpan('tersimpan');
+                    }
                 }
+            }
+
+            // ----- Auto save -----
+            // Setiap perubahan di form disimpan sebagai draft di belakang layar (debounce 2 detik
+            // setelah user berhenti mengetik/memilih), lewat simpanDraftAjax({ otomatis: true }):
+            // tanpa toast, tanpa mengunci tombol, user bisa terus mengisi. Perubahan dideteksi dari
+            // "jejak" isi form (semua field + nama/ukuran file baru), jadi event yang tidak
+            // mengubah apa-apa tidak memicu kiriman. Status ditampilkan di samping tombol Kembali.
+            // Hanya untuk form yang bisa diedit (bukan mode lihat).
+            const autoSimpanAktif = @json($mode !== 'view');
+            const JEDA_AUTO_SIMPAN = 2000;
+            const FIELD_ABAIKAN_JEJAK = ['_token', '_method', 'status_draft', 'tetap_di_form', 'step_aktif'];
+            const statusAutoSimpanEl = document.getElementById('status-auto-simpan');
+            var timerAutoSimpan = null;
+            var autoSimpanSiap = false;
+            var jejakTersimpan = null;
+            var pesanGagalTerakhir = '';
+            var sedangSubmitBiasa = false;
+            var pernahTersimpan = false;
+
+            function jejakForm() {
+                const bagian = [];
+                new FormData(form).forEach(function (nilai, nama) {
+                    if (FIELD_ABAIKAN_JEJAK.indexOf(nama) !== -1) return;
+                    // Input file kosong tetap muncul sebagai File tanpa nama (lastModified-nya
+                    // selalu "sekarang") — abaikan supaya tidak dianggap perubahan.
+                    if (nilai instanceof File && !nilai.name && !nilai.size) return;
+                    bagian.push(nama + '=' + (nilai instanceof File ? 'file:' + nilai.name + ':' + nilai.size + ':' + nilai.lastModified : nilai));
+                });
+                return bagian.join('\u0001');
+            }
+
+            function jamSekarang() {
+                return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function tampilkanStatusAutoSimpan(keadaan, pesan) {
+                if (!statusAutoSimpanEl) return;
+                statusAutoSimpanEl.classList.remove('tersimpan', 'gagal');
+                statusAutoSimpanEl.removeAttribute('title');
+                if (keadaan === 'menyimpan') {
+                    statusAutoSimpanEl.innerHTML = '<span class="spinner-border text-secondary" role="status"></span><span class="label-auto-simpan">Menyimpan…</span>';
+                } else if (keadaan === 'belum') {
+                    statusAutoSimpanEl.innerHTML = '<i class="ti ti-cloud"></i><span class="label-auto-simpan">Belum tersimpan</span>';
+                } else if (keadaan === 'tersimpan') {
+                    statusAutoSimpanEl.classList.add('tersimpan');
+                    statusAutoSimpanEl.title = 'Draft tersimpan otomatis pukul ' + jamSekarang();
+                    statusAutoSimpanEl.innerHTML = '<i class="ti ti-cloud-check"></i><span class="label-auto-simpan">Tersimpan ' + jamSekarang() + '</span>';
+                } else if (keadaan === 'gagal') {
+                    statusAutoSimpanEl.classList.add('gagal');
+                    statusAutoSimpanEl.title = pesan || 'Gagal menyimpan';
+                    statusAutoSimpanEl.innerHTML = '<i class="ti ti-cloud-off"></i><span class="label-auto-simpan">Gagal menyimpan · <a data-coba-simpan>Coba lagi</a></span>';
+                } else {
+                    statusAutoSimpanEl.innerHTML = '';
+                }
+            }
+
+            function jadwalkanAutoSimpan() {
+                if (!autoSimpanAktif || !autoSimpanSiap || sedangSubmitBiasa) return;
+                if (jejakForm() === jejakTersimpan) {
+                    clearTimeout(timerAutoSimpan);
+                    // Perubahan dibatalkan sendiri oleh user (isi kembali seperti yang tersimpan).
+                    if (!sedangMenyimpan && statusAutoSimpanEl && statusAutoSimpanEl.querySelector('.ti-cloud')) {
+                        tampilkanStatusAutoSimpan(pernahTersimpan ? 'tersimpan' : '');
+                    }
+                    return;
+                }
+                if (!sedangMenyimpan) tampilkanStatusAutoSimpan('belum');
+                clearTimeout(timerAutoSimpan);
+                timerAutoSimpan = setTimeout(function () {
+                    if (navigator.onLine === false) {
+                        tampilkanStatusAutoSimpan('gagal', 'Koneksi internet terputus. Perubahan akan disimpan otomatis begitu koneksi kembali.');
+                        return;
+                    }
+                    if (jejakForm() !== jejakTersimpan) simpanDraftAjax(null, { otomatis: true });
+                }, JEDA_AUTO_SIMPAN);
+            }
+
+            if (autoSimpanAktif) {
+                ['input', 'change'].forEach(function (jenis) {
+                    form.addEventListener(jenis, jadwalkanAutoSimpan);
+                });
+                // Perubahan lewat tombol/JS (tambah/hapus baris, urutan foto, builder uraian)
+                // tidak selalu memicu event input — cek juga tiap klik di dalam form.
+                form.addEventListener('click', function () { setTimeout(jadwalkanAutoSimpan, 0); });
+                window.addEventListener('online', jadwalkanAutoSimpan);
+                if (statusAutoSimpanEl) {
+                    statusAutoSimpanEl.addEventListener('click', function (e) {
+                        if (e.target.closest('[data-coba-simpan]')) simpanDraftAjax(null, { otomatis: true });
+                    });
+                }
+                // Jejak awal diambil setelah semua inisialisasi form (prefill, builder, dsb.) selesai.
+                setTimeout(function () {
+                    jejakTersimpan = jejakForm();
+                    autoSimpanSiap = true;
+                }, 1500);
+                // Tutup/pindah halaman saat masih ada perubahan yang belum tersimpan → konfirmasi browser.
+                window.addEventListener('beforeunload', function (e) {
+                    if (sedangSubmitBiasa || !autoSimpanSiap) return;
+                    if (janjiSimpan || jejakForm() !== jejakTersimpan) {
+                        e.preventDefault();
+                        e.returnValue = '';
+                    }
+                });
             }
 
             // Sengaja tombolnya bertipe button biasa (bukan submit) supaya form ini tidak
@@ -1385,8 +1570,15 @@
             if (modalReviewConfirm) {
                 // "Simpan Draft"/"Selesai" dari tombol atas: submit biasa lalu kembali ke tabel.
                 // (Tombol "Simpan" di bawah tiap step yang menyimpan di tempat, lihat simpanDraftAjax.)
-                modalReviewConfirm.addEventListener('click', function () {
+                modalReviewConfirm.addEventListener('click', async function () {
                     if (reviewModal) reviewModal.hide();
+                    // Tunggu auto save yang sedang jalan (draft baru: record-nya baru dibuat di
+                    // kiriman itu), supaya submit ini jadi update dan tidak membuat record kedua.
+                    sedangSubmitBiasa = true;
+                    clearTimeout(timerAutoSimpan);
+                    while (janjiSimpan) {
+                        try { await janjiSimpan; } catch (e) {}
+                    }
                     statusDraftInput.value = pendingStatusDraft;
                     document.getElementById('input-tetap_di_form').value = '0';
                     form.requestSubmit ? form.requestSubmit() : form.submit();
@@ -2218,7 +2410,7 @@
                         },
                         body: JSON.stringify({ nama_kegiatan: nama }),
                     })
-                        .then(function (res) { if (!res.ok) throw new Error('gagal simpan'); return res.json(); })
+                        .then(async function (res) { if (!res.ok) throw await errorDariRespons(res); return res.json(); })
                         .then(function (data) {
                             // Kalau id-nya sudah ada di opsi (dipilih ulang nama yang sama
                             // persis dengan yang sudah pernah ditambahkan), tinggal pilih —
@@ -2237,8 +2429,8 @@
                             wrapperLainnya.style.display = 'none';
                             inputLainnya.value = '';
                         })
-                        .catch(function () {
-                            swalError('Gagal menyimpan jenis kegiatan baru. Coba lagi.');
+                        .catch(function (e) {
+                            swalError(pesanUntukPengguna(e), 'Jenis kegiatan belum tersimpan');
                         })
                         .finally(function () {
                             btnTambah.disabled = false;
@@ -2597,6 +2789,8 @@
                 daftarDokumentasi.forEach(function (item) {
                     inputHiddenDokumentasi('dokumentasi_urutan[]', item.lama ? 'lama:' + item.id : 'baru:' + baru.indexOf(item));
                 });
+                // Perubahan foto (tambah/hapus/urutan/ukuran/caption) lewat JS → cek auto save.
+                jadwalkanAutoSimpan();
             }
 
             // Ukuran asli (piksel) foto dibaca dari gambarnya, untuk menghitung tinggi foto di
@@ -2722,7 +2916,9 @@
                         skrip.onload = function () { resolve(); };
                         skrip.onerror = function () {
                             janjiCropper = null;
-                            reject(new Error('Gagal memuat alat pengatur foto. Periksa koneksi internet lalu coba lagi.'));
+                            const e = new Error('Alat pengatur foto tidak dapat dimuat. Periksa koneksi internet Anda, lalu coba lagi.');
+                            e.pengguna = true;
+                            reject(e);
                         };
                         document.head.appendChild(skrip);
                     });
@@ -2735,7 +2931,7 @@
                 try {
                     await muatCropper();
                 } catch (e) {
-                    swalError(e.message);
+                    swalError(pesanUntukPengguna(e), 'Foto belum bisa diatur');
                     return null;
                 }
                 let cropper = null;
@@ -2795,7 +2991,7 @@
                         if (!cropper) return false;
                         const canvas = cropper.getCroppedCanvas({ maxWidth: 2400, maxHeight: 2400, fillColor: '#fff', imageSmoothingQuality: 'high' });
                         if (!canvas) {
-                            Swal.showValidationMessage('Foto gagal diproses. Coba lagi.');
+                            Swal.showValidationMessage('Foto tidak dapat diproses. Silakan coba lagi, atau gunakan foto lain.');
                             return false;
                         }
                         return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.9); });
@@ -2822,12 +3018,12 @@
                                 method: 'PATCH',
                                 headers: { 'X-CSRF-TOKEN': dokumentasiCsrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ caption: caption }),
-                            }).then(function (res) {
-                                if (!res.ok) throw new Error('gagal simpan caption');
+                            }).then(async function (res) {
+                                if (!res.ok) throw await errorDariRespons(res);
                                 item.caption = caption;
                                 renderAllPreviews();
-                            }).catch(function () {
-                                swalError('Gagal menyimpan caption. Coba lagi.');
+                            }).catch(function (e) {
+                                swalError(pesanUntukPengguna(e), 'Keterangan foto belum tersimpan');
                             });
                         }, async function () {
                             // Foto tersimpan: dibuka lewat path relatif (origin halaman ini) supaya
@@ -2841,16 +3037,16 @@
                                 method: 'POST',
                                 headers: { 'X-CSRF-TOKEN': dokumentasiCsrfToken, 'Accept': 'application/json' },
                                 body: fd,
-                            }).then(function (res) {
-                                if (!res.ok) throw new Error('gagal simpan foto');
+                            }).then(async function (res) {
+                                if (!res.ok) throw await errorDariRespons(res);
                                 return res.json();
                             }).then(function (data) {
                                 item.url = data.url;
                                 renderDokumentasiList();
                                 renderAllPreviews();
                                 if (typeof swalToast === 'function') swalToast('Foto diperbarui', 'success');
-                            }).catch(function () {
-                                swalError('Gagal menyimpan foto. Coba lagi.');
+                            }).catch(function (e) {
+                                swalError(pesanUntukPengguna(e), 'Foto belum tersimpan');
                             });
                         }, item.skala, function (skala) {
                             const lama = item.skala;
@@ -2860,13 +3056,13 @@
                                 method: 'PATCH',
                                 headers: { 'X-CSRF-TOKEN': dokumentasiCsrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ skala: skala }),
-                            }).then(function (res) {
-                                if (!res.ok) throw new Error('gagal simpan ukuran');
-                            }).catch(function () {
+                            }).then(async function (res) {
+                                if (!res.ok) throw await errorDariRespons(res);
+                            }).catch(function (e) {
                                 item.skala = lama;
                                 renderDokumentasiList();
                                 renderAllPreviews();
-                                swalError('Gagal menyimpan ukuran foto. Coba lagi.');
+                                swalError(pesanUntukPengguna(e), 'Ukuran foto belum tersimpan');
                             });
                         });
                         box.appendChild(tombolHapusDokumentasi(async function () {
@@ -2875,11 +3071,11 @@
                             fetch(dokumentasiDestroyUrlTemplate.replace('__ID__', item.id), {
                                 method: 'DELETE',
                                 headers: { 'X-CSRF-TOKEN': dokumentasiCsrfToken, 'Accept': 'application/json' },
-                            }).then(function (res) {
-                                if (!res.ok) throw new Error('gagal hapus');
+                            }).then(async function (res) {
+                                if (!res.ok) throw await errorDariRespons(res);
                                 hapusDariDaftar(item);
-                            }).catch(function () {
-                                swalError('Gagal menghapus file dokumentasi. Coba lagi.');
+                            }).catch(function (e) {
+                                swalError(pesanUntukPengguna(e), 'Foto belum terhapus');
                             });
                         }));
                     } else {
@@ -2939,12 +3135,53 @@
             renderDokumentasiList();
             sinkronDokumentasiKeForm();
 
-            dokumentasiInput.addEventListener('change', function () {
+            // Foto dari HP biasanya 3–8 MB. Supaya kiriman form tidak melewati batas
+            // post_max_size hosting ("The POST data is too large"), foto diperkecil dulu di
+            // browser: sisi terpanjang maks. 2000 px, JPEG kualitas 0,85 (±300 KB–1 MB) —
+            // masih sangat tajam untuk dicetak di Laporan. PDF dan foto kecil dibiarkan.
+            const SISI_FOTO_MAKS = 2000;
+            const BATAS_KOMPRES = 1024 * 1024;
+            function kompresFoto(file) {
+                if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) return Promise.resolve(file);
+                return new Promise(function (resolve) {
+                    const url = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = function () {
+                        URL.revokeObjectURL(url);
+                        const sisi = Math.max(img.naturalWidth, img.naturalHeight);
+                        if (file.size <= BATAS_KOMPRES && sisi <= SISI_FOTO_MAKS) return resolve(file);
+                        const k = Math.min(1, SISI_FOTO_MAKS / sisi);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.round(img.naturalWidth * k);
+                        canvas.height = Math.round(img.naturalHeight * k);
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        canvas.toBlob(function (blob) {
+                            if (!blob || blob.size >= file.size) return resolve(file);
+                            resolve(new File([blob], namaFileJpg(file.name), { type: 'image/jpeg', lastModified: Date.now() }));
+                        }, 'image/jpeg', 0.85);
+                    };
+                    img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+                    img.src = url;
+                });
+            }
+
+            dokumentasiInput.addEventListener('change', async function () {
                 // File yang barusan dipilih ditambahkan ke belakang daftar. dokumentasiInput.files
                 // saat ini hanya berisi pilihan terbaru, lalu disusun ulang oleh sinkronDokumentasiKeForm().
-                Array.from(dokumentasiInput.files).forEach(function (file) {
-                    daftarDokumentasi.push({ lama: false, file: file, url: '', caption: '', skala: 100 });
-                });
+                const dipilih = Array.from(dokumentasiInput.files);
+                if (!dipilih.length) return;
+                dokumentasiInput.disabled = true;
+                try {
+                    const hasil = await Promise.all(dipilih.map(kompresFoto));
+                    hasil.forEach(function (file) {
+                        daftarDokumentasi.push({ lama: false, file: file, url: '', caption: '', skala: 100 });
+                    });
+                } finally {
+                    dokumentasiInput.disabled = false;
+                }
                 sinkronDokumentasiKeForm();
                 touched['laporan-dokumentasi'] = true;
                 renderDokumentasiList();
@@ -3173,8 +3410,8 @@
                     if (ke !== reviewTampilKe) tutupPenampilReview();
                 } catch (e) {
                     if (ke !== reviewTampilKe) return;
-                    reviewWadah.innerHTML = '<div class="review-kosong"><i class="ti ti-alert-triangle"></i><div>Gagal menyiapkan PDF: '
-                        + DokumenPerjadin.esc(e.message) + '</div></div>';
+                    reviewWadah.innerHTML = '<div class="review-kosong"><i class="ti ti-alert-triangle"></i><div>PDF belum bisa ditampilkan. '
+                        + DokumenPerjadin.esc(pesanUntukPengguna(e, 'Silakan tutup lalu buka lagi; jika masih gagal, hubungi admin.')) + '</div></div>';
                 }
             }
 
@@ -3322,7 +3559,7 @@
                         }
                     }
                 } catch (e) {
-                    swalError('Gagal export ' + (pilihan.format === 'word' ? 'Word' : 'PDF') + ': ' + e.message);
+                    swalError(pesanUntukPengguna(e, 'Silakan coba lagi; jika masih gagal, hubungi admin.'), 'Export ' + (pilihan.format === 'word' ? 'Word' : 'PDF') + ' gagal');
                 } finally {
                     btnReviewExport.disabled = false;
                     btnReviewExport.innerHTML = labelAsli;

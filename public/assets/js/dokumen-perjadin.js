@@ -1299,7 +1299,11 @@
         }
 
         function muat() {
-            return page.getBoundingClientRect().height <= batas;
+            // Jarak bawah (margin-bottom) elemen terakhir di halaman hanya ruang kosong di ujung
+            // halaman — tidak ikut dihitung, supaya baris berikutnya tetap bisa masuk.
+            const terakhir = page.lastElementChild;
+            const jarakBawah = terakhir ? (parseFloat(getComputedStyle(terakhir).marginBottom) || 0) : 0;
+            return page.getBoundingClientRect().height - jarakBawah <= batas;
         }
 
         function adaIsiSelain(el) {
@@ -1586,13 +1590,28 @@
             + '<body>' + bodyHtml + '</body></html>';
     }
 
+    // Error yang pesannya aman ditampilkan ke user (lihat pesanUntukPengguna di sweetalert-helpers.js).
+    function errorPengguna(pesan) {
+        const e = new Error(pesan);
+        e.pengguna = true;
+        return e;
+    }
+
+    // Response fetch yang gagal -> Error berpesan ramah (status HTTP diterjemahkan, lihat
+    // errorDariRespons). Cadangan dipakai kalau helper itu tidak termuat.
+    async function errorRespons(response, cadangan) {
+        if (typeof errorDariRespons === 'function') return errorDariRespons(response);
+        return errorPengguna(cadangan);
+    }
+
     // Export lewat dialog print browser (window.print(), user pilih "Simpan sebagai
     // PDF" sendiri) — dipertahankan sebagai jalur cadangan kalau server PDF (lihat
     // exportAsPdfHd) tidak tersedia (mis. Node/Chrome belum terpasang di server).
     function exportAsPdf(html, title, cssUrl, paperSize, extraClass) {
         const printWindow = window.open('', '_blank');
         if (!printWindow) {
-            alert('Popup diblokir browser. Izinkan popup untuk export PDF.');
+            const pesanPopup = 'Browser memblokir jendela baru. Izinkan pop-up untuk situs ini (ikon di ujung kanan kolom alamat), lalu coba lagi.';
+            if (typeof swalError === 'function') swalError(pesanPopup, 'Export PDF gagal'); else alert(pesanPopup);
             return;
         }
         printWindow.document.write(buildDokumenHtmlDocument(html, title, cssUrl, paperSize, extraClass));
@@ -1637,14 +1656,7 @@
             body: JSON.stringify({ html: fullHtml, filename: title }),
         });
         if (!response.ok) {
-            let message = 'Gagal membuat PDF (status ' + response.status + ').';
-            try {
-                const data = await response.json();
-                if (data.message) message = data.message;
-            } catch (e) {
-                // Respons bukan JSON (mis. error 500 polos dari server) — pakai pesan default.
-            }
-            throw new Error(message);
+            throw await errorRespons(response, 'PDF tidak dapat dibuat oleh server. Silakan coba lagi; jika masih gagal, hubungi admin.');
         }
         const blob = await response.blob();
         downloadBlob(blob, title + '.pdf');
@@ -1840,7 +1852,7 @@
             headers: { 'Accept': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
         });
         if (!response.ok) {
-            throw new Error('Gagal membuat file Word (status ' + response.status + ').');
+            throw await errorRespons(response, 'File Word tidak dapat dibuat oleh server. Silakan coba lagi; jika masih gagal, hubungi admin.');
         }
         downloadBlob(await response.blob(), filename + '.docx');
     }
@@ -1856,7 +1868,7 @@
                 skrip.onload = function () { resolve(window.PDFLib); };
                 skrip.onerror = function () {
                     janjiPdfLib = null;
-                    reject(new Error('Gagal memuat penggabung PDF. Periksa koneksi internet lalu coba lagi.'));
+                    reject(errorPengguna('Alat penggabung PDF tidak dapat dimuat. Periksa koneksi internet Anda, lalu coba lagi.'));
                 };
                 document.head.appendChild(skrip);
             });
@@ -1893,14 +1905,7 @@
                 body: JSON.stringify({ html: fullHtml, filename: title }),
             });
             if (!response.ok) {
-                let message = 'Gagal membuat PDF (status ' + response.status + ').';
-                try {
-                    const data = await response.json();
-                    if (data.message) message = data.message;
-                } catch (e) {
-                    // bukan JSON
-                }
-                throw new Error(message);
+                throw await errorRespons(response, 'PDF tidak dapat dibuat oleh server. Silakan coba lagi; jika masih gagal, hubungi admin.');
             }
             const sumber = await pdfLib.PDFDocument.load(await response.arrayBuffer());
             const halaman = await gabungan.copyPages(sumber, sumber.getPageIndices());

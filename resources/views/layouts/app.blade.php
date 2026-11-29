@@ -251,6 +251,7 @@
   @stack('page-css')
 
   <link rel="stylesheet" href="{{ asset('assets/css/mode-gelap.css') }}?v={{ filemtime(public_path('assets/css/mode-gelap.css')) }}" />
+  <link rel="stylesheet" href="{{ asset('assets/css/notifikasi.css') }}?v={{ filemtime(public_path('assets/css/notifikasi.css')) }}" />
 
   <link rel="stylesheet" href="{{ asset('assets/css/transisi.css') }}?v={{ filemtime(public_path('assets/css/transisi.css')) }}" />
   <script>
