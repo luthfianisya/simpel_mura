@@ -82,6 +82,28 @@
         return desaTujuan || '...';
     }
 
+    // "Desa A, Kecamatan X". Perjalanan antar kabupaten (tanpa desa) tetap nama kabupaten.
+function formatDaerahTujuan(data) {
+    if (!data.desa_tujuan) return data.kabupaten_tujuan || '';
+
+    // Kelompokkan desa per kecamatan
+    const grup = {};
+    parseDaftarDenganDan(data.desa_tujuan).forEach(function (desa) {
+        const kec = cariKecamatan(desa) || '';
+        (grup[kec] = grup[kec] || []).push(desa);
+    });
+
+    return Object.keys(grup).map(function (kec) {
+        const d = grup[kec];
+        const namaDesa = d.length > 1
+            ? d.slice(0, -1).join(', ') + ' dan ' + d[d.length - 1]
+            : d[0];
+        // Kalau kecamatan tidak ditemukan, pakai kabupaten seperti sebelumnya
+        const wilayah = kec ? 'Kecamatan ' + kec : data.kabupaten_tujuan;
+        return namaDesa + (wilayah ? ', ' + wilayah : '');
+    }).join('; ');
+}
+
     function pegawaiKosong() {
         return { nama: '', nip: '', jabatan: '', pangkat: '', golongan: '' };
     }
@@ -952,8 +974,7 @@
                 </td></tr>
                 <tr><td style="vertical-align:top;">II.</td><td style="vertical-align:top; white-space:nowrap;">Dasar Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${dasar}</td></tr>
                 <tr><td style="vertical-align:top;">III.</td><td style="vertical-align:top; white-space:nowrap;">Tujuan Perjalanan Dinas</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${teks(data.perihal) || '...........................'}</td></tr>
-                <tr><td style="vertical-align:top;">IV.</td><td style="vertical-align:top; white-space:nowrap;">Daerah Tujuan/Instansi</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${data.desa_tujuan ? esc(data.desa_tujuan) + (data.kabupaten_tujuan ? ', ' + esc(data.kabupaten_tujuan) : '') : (esc(data.kabupaten_tujuan) || '...........................')}</td></tr>
-                <tr><td style="vertical-align:top;">V.</td><td style="vertical-align:top; white-space:nowrap;">Waktu Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top;">${fmtRentangTanggal(data.tanggal_mulai, data.tanggal_selesai)}</td></tr>
+<tr><td style="vertical-align:top;">IV.</td><td style="vertical-align:top; white-space:nowrap;">Daerah Tujuan/Instansi</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top; text-align:justify;">${esc(formatDaerahTujuan(data)) || '...........................'}</td></tr>                <tr><td style="vertical-align:top;">V.</td><td style="vertical-align:top; white-space:nowrap;">Waktu Pelaksanaan</td><td style="width:1%;padding-right:0;vertical-align:top;">:</td><td style="vertical-align:top;">${fmtRentangTanggal(data.tanggal_mulai, data.tanggal_selesai)}</td></tr>
             </table>
             </div>
 
