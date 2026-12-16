@@ -1,10 +1,11 @@
 
 <style>
-  .footer-credit {
+ .footer-credit {
     position: relative;
     display: inline-grid;
     cursor: default;
-  }
+    text-align: right;
+}
 
   .footer-credit span {
     grid-area: 1 / 1;
