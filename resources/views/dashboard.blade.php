@@ -291,7 +291,7 @@
 
             <div class="position-relative">
                 <span class="tanggal"><i class="ti ti-calendar"></i>{{ now()->locale('id')->translatedFormat('l, d F Y') }}</span>
-                <h3>Selamat datang, {{ auth()->user()->name }} 👋</h3>
+                <h3>Selamat datang, {{ auth()->user()->name }}</h3>
                 <p class="sub">Mulai susun dokumen SPJ dengan memilih jenis perjalanan dinas di bawah ini.</p>
 
                 <div class="label-cta">Buat Perjalanan Dinas Baru</div>
@@ -316,6 +316,9 @@
         <div class="judul-bagian">
             <h5>Rekapitulasi Jumlah Perjalanan Dinas</h5>
         </div>
+        <a href="{{ route('perjalanan-dinas.index') }}" class="small fw-semibold d-inline-flex align-items-center gap-1">
+                Lihat Semua Perjalanan Dinas <i class="ti ti-arrow-right ti-xs"></i>
+            </a>
         <div class="row g-4 mb-4">
             <div class="col-6 col-xl-3">
                 <div class="stat-total">

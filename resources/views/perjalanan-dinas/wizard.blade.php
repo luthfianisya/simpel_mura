@@ -2484,7 +2484,7 @@
             // "susunan" = { tipe: antar|lokal|akomodasi, moda, dari, ke, di, pp, tanggal }.
             // Nilai awal diambil dari isian di depan (desa asal/tujuan, tanggal mulai) supaya
             // user cukup mengisi nominal. Perjadin dalam kota < 8 jam tetap ditulis bebas.
-            const pengeluaranPakaiSusunan = @json($jenis !== 'dalam_kota_kurang_8_jam');
+            const pengeluaranPakaiSusunan = true;
             const wilayahMurungRaya = @json($kecamatanMurungRaya);
             const MODA_TRANSPORTASI = ['darat', 'air', 'udara'];
 
