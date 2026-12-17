@@ -262,7 +262,7 @@
               <span>SIMPEL</span>
             </div>
 
-            <h4>Selamat Datang! 👋</h4>
+            <h4>Selamat Datang! </h4>
             <p class="mb-4 text-muted">Silakan masuk untuk mengelola perjalanan dinas Anda.</p>
 
             @if (session('status'))

@@ -83,7 +83,7 @@
                 @csrf
                 <h3>FEEDBACK SIMPEL</h3>
                 <p class="feedback-sub">
-                    Sampaikan semua kendala, saran dan keluh kesahmu pada minpel ya ;&#41;
+                    Sampaikan semua kendala, saran dan keluh kesahmu pada minPEL ya ;&#41;
                 </p>
 
                 <textarea name="isi" class="form-control mb-3" rows="5" maxlength="5000" required

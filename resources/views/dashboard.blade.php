@@ -315,10 +315,10 @@
         {{-- Jumlah perjalanan dinas --}}
         <div class="judul-bagian">
             <h5>Rekapitulasi Jumlah Perjalanan Dinas</h5>
-        </div>
-        <a href="{{ route('perjalanan-dinas.index') }}" class="small fw-semibold d-inline-flex align-items-center gap-1">
+              <a href="{{ route('perjalanan-dinas.index') }}" class="small fw-semibold d-inline-flex align-items-center gap-1">
                 Lihat Semua Perjalanan Dinas <i class="ti ti-arrow-right ti-xs"></i>
             </a>
+        </div>
         <div class="row g-4 mb-4">
             <div class="col-6 col-xl-3">
                 <div class="stat-total">
