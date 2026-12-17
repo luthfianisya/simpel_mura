@@ -7,7 +7,7 @@
   <title>Masuk | SIMPEL - BPS Murung Raya</title>
   <meta name="description" content="Sistem Informasi Penyusunan Dokumen Pertanggungjawaban Perjalanan Dinas Elektronik" />
 
-  <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-bps.png') }}" />
+  <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-simpel.png') }}" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -258,7 +258,7 @@
         <div class="col-lg-6 col-md-8">
           <div class="login-kartu">
             <div class="brand">
-              <img src="{{ asset('assets/img/branding/logo-bps.png') }}" alt="Logo BPS">
+              <img src="{{ asset('assets/img/branding/logo-simpel.png') }}" alt="Logo BPS">
               <span>SIMPEL</span>
             </div>
 

@@ -2,7 +2,7 @@
   <div class="app-brand demo">
     <a href="{{ route('dashboard') }}" class="app-brand-link">
       <span class="app-brand-logo demo">
-        <img src="{{ asset('assets/img/branding/logo-bps.png') }}" alt="Logo BPS" height="22">
+        <img src="{{ asset('assets/img/branding/logo-simpel.png') }}" alt="Logo BPS" height="22">
       </span>
       <span class="app-brand-text demo menu-text fw-bold">SIMPEL</span>
     </a>
