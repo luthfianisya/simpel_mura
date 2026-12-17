@@ -9,7 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('judul') | SIMPEL</title>
-    <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-bps.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-simpel.png') }}" />
     <style>
         :root { --latar: #f4f6fb; --kartu: #fff; --teks: #2f3349; --redup: #6b7280; --biru: #2563eb; --garis: #e5e7eb; }
         @media (prefers-color-scheme: dark) {

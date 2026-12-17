@@ -15,7 +15,7 @@
   <title>@yield('title', 'Dashboard') | SIMPEL - BPS Murung Raya</title>
   <meta name="description" content="Sistem Informasi Penyusunan Dokumen Pertanggungjawaban Perjalanan Dinas Elektronik" />
 
-  <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-bps.png') }}" />
+  <link rel="icon" type="image/png" href="{{ asset('assets/img/branding/logo-simpel.png') }}" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
